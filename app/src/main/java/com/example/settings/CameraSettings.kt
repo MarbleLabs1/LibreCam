@@ -38,4 +38,5 @@ data class CameraSettings(
   val naturalColorCalibration: Boolean = true,
   val gridEnabled: Boolean = false,
   val hapticsEnabled: Boolean = true,
+  val histogramEnabled: Boolean = false,
 )

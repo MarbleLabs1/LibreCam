@@ -299,6 +299,7 @@ fun CameraScreen(
       onAutoNightChange = viewModel::setAutoNightDetection,
       onNaturalColorChange = viewModel::setNaturalColorCalibration,
       onGridChange = viewModel::setGridEnabled,
+      onHistogramChange = viewModel::setHistogramEnabled,
       onHapticsChange = viewModel::setHapticsEnabled,
       onDismiss = { viewModel.setAdvancedSettingsOpen(false) },
     )
@@ -363,6 +364,19 @@ private fun CameraViewfinderContent(
     // Optional minimalist rule-of-thirds composition grid
     if (settings.gridEnabled) {
       CompositionGridOverlay(modifier = Modifier.fillMaxSize())
+    }
+
+    // Optional live histogram with highlight/shadow clipping warning
+    if (settings.histogramEnabled && sessionState.histogram.isNotEmpty()) {
+      HistogramOverlay(
+        histogram = sessionState.histogram,
+        highlightClipPercent = sessionState.highlightClipPercent,
+        shadowClipPercent = sessionState.shadowClipPercent,
+        modifier =
+          Modifier.align(Alignment.TopStart)
+            .statusBarsPadding()
+            .padding(start = 16.dp, top = 76.dp),
+      )
     }
 
     // Subtle shutter blink animation
@@ -771,6 +785,49 @@ private fun StatusModePill(
         fontWeight = FontWeight.SemiBold,
       )
     }
+  }
+}
+
+@Composable
+private fun HistogramOverlay(
+  histogram: List<Float>,
+  highlightClipPercent: Float,
+  shadowClipPercent: Float,
+  modifier: Modifier = Modifier,
+) {
+  val highlightWarn = highlightClipPercent >= 2f
+  val shadowWarn = shadowClipPercent >= 2f
+  Column(
+    modifier =
+      modifier
+        .background(PillScrim, RoundedCornerShape(10.dp))
+        .padding(horizontal = 8.dp, vertical = 6.dp)
+        .testTag("histogram_overlay"),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    Canvas(modifier = Modifier.width(96.dp).height(40.dp)) {
+      val barWidth = size.width / histogram.size
+      histogram.forEachIndexed { i, v ->
+        val h = size.height * v
+        val tint =
+          when {
+            i == histogram.lastIndex && highlightWarn -> FocusAmber
+            i == 0 && shadowWarn -> NightMoonBlue
+            else -> Color.White.copy(alpha = 0.85f)
+          }
+        drawRect(
+          color = tint,
+          topLeft = androidx.compose.ui.geometry.Offset(i * barWidth, size.height - h),
+          size = androidx.compose.ui.geometry.Size(barWidth * 0.8f, h),
+        )
+      }
+    }
+    Text(
+      text =
+        "☀ ${highlightClipPercent.toInt()}%  ◐ ${shadowClipPercent.toInt()}%",
+      style = MaterialTheme.typography.labelSmall,
+      color = if (highlightWarn || shadowWarn) FocusAmber else TextSecondary,
+    )
   }
 }
 

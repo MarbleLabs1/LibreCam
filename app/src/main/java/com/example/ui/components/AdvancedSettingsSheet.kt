@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Camera
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.HdrOn
@@ -68,6 +69,7 @@ fun AdvancedSettingsSheet(
   onAutoNightChange: (Boolean) -> Unit,
   onNaturalColorChange: (Boolean) -> Unit,
   onGridChange: (Boolean) -> Unit,
+  onHistogramChange: (Boolean) -> Unit,
   onHapticsChange: (Boolean) -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -232,6 +234,15 @@ fun AdvancedSettingsSheet(
         checked = settings.gridEnabled,
         testTag = "switch_grid",
         onCheckedChange = onGridChange,
+      )
+
+      SettingToggleRow(
+        icon = Icons.Outlined.BarChart,
+        title = stringResource(R.string.settings_histogram),
+        subtitle = stringResource(R.string.settings_histogram_desc),
+        checked = settings.histogramEnabled,
+        testTag = "switch_histogram",
+        onCheckedChange = onHistogramChange,
       )
 
       SettingToggleRow(

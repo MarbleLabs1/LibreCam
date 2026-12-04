@@ -60,6 +60,10 @@ data class CameraSessionState(
   val activeSceneMode: ActiveSceneMode = ActiveSceneMode.AUTO,
   val isLowLight: Boolean = false,
   val sceneLuma: Float = 128f,
+  /** 32 normalized luma bins (0..1, tallest bin = 1) for the live histogram. */
+  val histogram: List<Float> = emptyList(),
+  val highlightClipPercent: Float = 0f,
+  val shadowClipPercent: Float = 0f,
   val exposureRange: Range<Int> = Range(0, 0),
   val exposureIndex: Int = 0,
   val exposureStep: Float = 0f,
@@ -81,6 +85,7 @@ class CameraController(
     private const val LOW_LIGHT_EXIT_LUMA = 68f
     private const val ANALYSIS_INTERVAL_MS = 650L
     private const val NIGHT_HYSTERESIS_MS = 1800L
+    private const val HISTOGRAM_BINS = 32
   }
 
   private val mainExecutor = ContextCompat.getMainExecutor(context)
@@ -395,13 +400,31 @@ class CameraController(
       var sum = 0L
       var count = 0
       val limit = buffer.remaining()
+      val bins = IntArray(HISTOGRAM_BINS)
+      var highlights = 0
+      var shadows = 0
       var idx = 0
       while (idx < limit) {
-        sum += (buffer.get(idx).toInt() and 0xFF)
+        val y = buffer.get(idx).toInt() and 0xFF
+        sum += y
+        bins[y * HISTOGRAM_BINS / 256]++
+        if (y >= 250) highlights++
+        if (y <= 5) shadows++
         count++
         idx += step
       }
       if (count == 0) return
+      val tallest = (bins.maxOrNull() ?: 1).coerceAtLeast(1).toFloat()
+      val normalized = bins.map { it / tallest }
+      val highlightPct = highlights * 100f / count
+      val shadowPct = shadows * 100f / count
+      _state.update {
+        it.copy(
+          histogram = normalized,
+          highlightClipPercent = highlightPct,
+          shadowClipPercent = shadowPct,
+        )
+      }
       val avgLuma = sum.toFloat() / count.toFloat()
       val currentlyLowLight = _state.value.isLowLight
 

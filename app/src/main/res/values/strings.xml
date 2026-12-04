@@ -29,6 +29,8 @@
     <string name="settings_natural_color">Calibração natural de cor</string>
     <string name="settings_natural_color_desc">Redução de ruído moderada e sem saturação artificial</string>
     <string name="settings_grid">Grade de composição</string>
+    <string name="settings_histogram">Histograma ao vivo</string>
+    <string name="settings_histogram_desc">Mostra o histograma e avisa quando realces ou sombras estouram</string>
     <string name="settings_grid_desc">Linhas discretas na regra dos terços</string>
     <string name="settings_haptics">Resposta tátil</string>
     <string name="settings_haptics_desc">Vibração sutil no disparo e ajuste de zoom</string>
