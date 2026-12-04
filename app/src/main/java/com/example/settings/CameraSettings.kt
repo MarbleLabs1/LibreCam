@@ -40,4 +40,6 @@ data class CameraSettings(
   val hapticsEnabled: Boolean = true,
   val histogramEnabled: Boolean = false,
   val zebraEnabled: Boolean = false,
+  val levelEnabled: Boolean = false,
+  val volumeShutterEnabled: Boolean = true,
 )

@@ -29,6 +29,10 @@
     <string name="settings_natural_color">Calibração natural de cor</string>
     <string name="settings_natural_color_desc">Redução de ruído moderada e sem saturação artificial</string>
     <string name="settings_grid">Grade de composição</string>
+    <string name="settings_level">Nível de horizonte</string>
+    <string name="settings_level_desc">Linha que fica verde quando o celular está reto</string>
+    <string name="settings_volume_shutter">Volume como obturador</string>
+    <string name="settings_volume_shutter_desc">Os botões de volume tiram a foto</string>
     <string name="settings_zebra">Zebra de realces</string>
     <string name="settings_zebra_desc">Listras nas áreas do preview onde a luz estoura</string>
     <string name="settings_histogram">Histograma ao vivo</string>

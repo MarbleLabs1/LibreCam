@@ -109,6 +109,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.R
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import com.example.camera.ActiveSceneMode
 import com.example.camera.CameraController
 import com.example.camera.CameraSessionState
@@ -160,6 +161,24 @@ fun CameraScreen(
         viewModel.capturePhoto(hasLegacyWritePermission = granted)
       },
     )
+
+  val triggerShutter: () -> Unit = {
+    if (settings.hapticsEnabled) {
+      view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+    }
+    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && !hasLegacyWritePermission) {
+      legacyStorageLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    } else {
+      viewModel.capturePhoto(hasLegacyWritePermission = hasLegacyWritePermission)
+    }
+  }
+  val currentTrigger by rememberUpdatedState(triggerShutter)
+  val volumeEnabled by rememberUpdatedState(settings.volumeShutterEnabled)
+  DisposableEffect(context) {
+    val activity = context as? com.example.MainActivity
+    activity?.volumeShutterHandler = { if (volumeEnabled) { currentTrigger(); true } else false }
+    onDispose { activity?.volumeShutterHandler = null }
+  }
 
   LaunchedEffect(Unit) {
     val hasCamera =
@@ -252,16 +271,7 @@ fun CameraScreen(
             }
             viewModel.toggleFrontBackCamera(lifecycleOwner, previewView)
           },
-          onShutterClick = {
-            if (settings.hapticsEnabled) {
-              view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            }
-            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && !hasLegacyWritePermission) {
-              legacyStorageLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            } else {
-              viewModel.capturePhoto(hasLegacyWritePermission = hasLegacyWritePermission)
-            }
-          },
+          onShutterClick = triggerShutter,
         )
       }
     }
@@ -303,6 +313,8 @@ fun CameraScreen(
       onGridChange = viewModel::setGridEnabled,
       onHistogramChange = viewModel::setHistogramEnabled,
       onZebraChange = viewModel::setZebraEnabled,
+      onLevelChange = viewModel::setLevelEnabled,
+      onVolumeShutterChange = viewModel::setVolumeShutterEnabled,
       onHapticsChange = viewModel::setHapticsEnabled,
       onDismiss = { viewModel.setAdvancedSettingsOpen(false) },
     )
@@ -367,6 +379,11 @@ private fun CameraViewfinderContent(
     // Optional minimalist rule-of-thirds composition grid
     if (settings.gridEnabled) {
       CompositionGridOverlay(modifier = Modifier.fillMaxSize())
+    }
+
+    // Optional horizon level (uses the accelerometer)
+    if (settings.levelEnabled) {
+      LevelIndicator(modifier = Modifier.align(Alignment.Center))
     }
 
     // Optional zebra stripes over blown-out highlights
@@ -793,6 +810,46 @@ private fun StatusModePill(
         fontWeight = FontWeight.SemiBold,
       )
     }
+  }
+}
+
+@Composable
+private fun LevelIndicator(modifier: Modifier = Modifier) {
+  val context = LocalContext.current
+  var tilt by remember { mutableStateOf(0f) }
+  DisposableEffect(context) {
+    val sm = context.getSystemService(android.content.Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+    val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+    val listener =
+      object : android.hardware.SensorEventListener {
+        override fun onSensorChanged(e: android.hardware.SensorEvent) {
+          val angle = Math.toDegrees(Math.atan2(e.values[0].toDouble(), e.values[1].toDouble())).toFloat()
+          // Fold into [-45, 45] so portrait and landscape both read as "level" near zero.
+          val folded = ((angle + 45f) % 90f + 90f) % 90f - 45f
+          tilt = tilt * 0.8f + folded * 0.2f
+        }
+        override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) = Unit
+      }
+    if (sensor != null) sm.registerListener(listener, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI)
+    onDispose { sm?.unregisterListener(listener) }
+  }
+  val level = kotlin.math.abs(tilt) < 1f
+  Canvas(modifier = modifier.size(120.dp, 24.dp).testTag("level_indicator")) {
+    val color = if (level) HdrEmerald else Color.White.copy(alpha = 0.85f)
+    rotate(degrees = -tilt) {
+      drawLine(
+        color = color,
+        start = androidx.compose.ui.geometry.Offset(0f, size.height / 2),
+        end = androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
+        strokeWidth = 4f,
+      )
+    }
+    drawLine(
+      color = color.copy(alpha = 0.5f),
+      start = androidx.compose.ui.geometry.Offset(size.width / 2 - 8f, size.height / 2),
+      end = androidx.compose.ui.geometry.Offset(size.width / 2 + 8f, size.height / 2),
+      strokeWidth = 2f,
+    )
   }
 }
 

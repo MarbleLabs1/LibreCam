@@ -253,6 +253,14 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch { settingsRepository.setGridEnabled(enabled) }
   }
 
+  fun setLevelEnabled(enabled: Boolean) {
+    viewModelScope.launch { settingsRepository.setLevelEnabled(enabled) }
+  }
+
+  fun setVolumeShutterEnabled(enabled: Boolean) {
+    viewModelScope.launch { settingsRepository.setVolumeShutterEnabled(enabled) }
+  }
+
   fun setZebraEnabled(enabled: Boolean) {
     viewModelScope.launch { settingsRepository.setZebraEnabled(enabled) }
   }

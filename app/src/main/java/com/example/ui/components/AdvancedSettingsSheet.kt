@@ -72,6 +72,8 @@ fun AdvancedSettingsSheet(
   onGridChange: (Boolean) -> Unit,
   onHistogramChange: (Boolean) -> Unit,
   onZebraChange: (Boolean) -> Unit,
+  onLevelChange: (Boolean) -> Unit,
+  onVolumeShutterChange: (Boolean) -> Unit,
   onHapticsChange: (Boolean) -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -254,6 +256,24 @@ fun AdvancedSettingsSheet(
         checked = settings.zebraEnabled,
         testTag = "switch_zebra",
         onCheckedChange = onZebraChange,
+      )
+
+      SettingToggleRow(
+        icon = Icons.Outlined.GridOn,
+        title = stringResource(R.string.settings_level),
+        subtitle = stringResource(R.string.settings_level_desc),
+        checked = settings.levelEnabled,
+        testTag = "switch_level",
+        onCheckedChange = onLevelChange,
+      )
+
+      SettingToggleRow(
+        icon = Icons.Outlined.Camera,
+        title = stringResource(R.string.settings_volume_shutter),
+        subtitle = stringResource(R.string.settings_volume_shutter_desc),
+        checked = settings.volumeShutterEnabled,
+        testTag = "switch_volume_shutter",
+        onCheckedChange = onVolumeShutterChange,
       )
 
       SettingToggleRow(
