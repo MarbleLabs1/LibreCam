@@ -41,5 +41,6 @@ data class CameraSettings(
   val histogramEnabled: Boolean = false,
   val zebraEnabled: Boolean = false,
   val levelEnabled: Boolean = false,
+  val instagramCopyEnabled: Boolean = true,
   val volumeShutterEnabled: Boolean = true,
 )

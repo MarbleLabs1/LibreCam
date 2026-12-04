@@ -203,6 +203,9 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
           val updatedList = (listOf(saved) + state.recentPhotos).distinctBy { it.uri }.take(24)
           state.copy(isCapturing = false, recentPhotos = updatedList)
         }
+        if (settings.value.instagramCopyEnabled && saved.uri != android.net.Uri.EMPTY) {
+          launch { storageManager.createInstagramCopy(saved.uri) }
+        }
       } catch (e: Exception) {
         _uiState.update { it.copy(isCapturing = false) }
         showMessage(
@@ -251,6 +254,10 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
   fun setGridEnabled(enabled: Boolean) {
     viewModelScope.launch { settingsRepository.setGridEnabled(enabled) }
+  }
+
+  fun setInstagramCopyEnabled(enabled: Boolean) {
+    viewModelScope.launch { settingsRepository.setInstagramCopyEnabled(enabled) }
   }
 
   fun setLevelEnabled(enabled: Boolean) {

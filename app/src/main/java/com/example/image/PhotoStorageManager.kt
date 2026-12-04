@@ -4,6 +4,11 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ColorSpace
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -39,6 +44,11 @@ class PhotoStorageManager(private val context: Context) {
     private const val FILE_PREFIX = "CM_"
     private const val MIME_JPEG = "image/jpeg"
     private const val MIME_DNG = "image/x-adobe-dng"
+    const val INSTAGRAM_FOLDER = "Instagram"
+    private const val IG_WIDTH = 1080
+    private const val IG_MAX_RATIO_TALL = 1.25f // 4:5 portrait
+    private const val IG_MAX_RATIO_WIDE = 1.91f // 1.91:1 landscape
+    private const val IG_JPEG_QUALITY = 90
   }
 
   private fun createTimestampName(): String =
@@ -187,6 +197,98 @@ class PhotoStorageManager(private val context: Context) {
   }
 
   /**
+   * Saves an Instagram-ready copy of [source]: upright (EXIF applied), sRGB, 1080 px wide,
+   * framing clamped to Instagram's 4:5 .. 1.91:1 limits, JPEG quality 90.
+   * Uploading at exactly 1080 px avoids Instagram's own resize, the main cause of soft photos.
+   * Returns null on Android 9 and below (no scoped storage) or on failure; the original is untouched.
+   */
+  suspend fun createInstagramCopy(source: Uri): Uri? =
+    withContext(Dispatchers.IO) {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext null
+      runCatching {
+        val resolver = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+
+        var sample = 1
+        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= IG_WIDTH) sample *= 2
+        val decodeOpts =
+          BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+              inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+            }
+          }
+        var bitmap =
+          resolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
+            ?: return@runCatching null
+
+        val orientation =
+          resolver.openInputStream(source)?.use {
+            ExifInterface(it)
+              .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+          } ?: ExifInterface.ORIENTATION_NORMAL
+        val matrix = Matrix()
+        when (orientation) {
+          ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+          ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+          ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+          ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+          ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+        }
+        if (!matrix.isIdentity) {
+          bitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        }
+
+        // Clamp the aspect ratio to what Instagram accepts without its own cropping.
+        val ratio = bitmap.height.toFloat() / bitmap.width.toFloat()
+        if (ratio > IG_MAX_RATIO_TALL) {
+          val newH = (bitmap.width * IG_MAX_RATIO_TALL).toInt()
+          bitmap = Bitmap.createBitmap(bitmap, 0, (bitmap.height - newH) / 2, bitmap.width, newH)
+        } else if (1f / ratio > IG_MAX_RATIO_WIDE) {
+          val newW = (bitmap.height * IG_MAX_RATIO_WIDE).toInt()
+          bitmap = Bitmap.createBitmap(bitmap, (bitmap.width - newW) / 2, 0, newW, bitmap.height)
+        }
+        if (bitmap.width > IG_WIDTH) {
+          val newH = (bitmap.height * IG_WIDTH.toFloat() / bitmap.width).toInt()
+          bitmap = Bitmap.createScaledBitmap(bitmap, IG_WIDTH, newH, true)
+        }
+
+        val name = createTimestampName() + "_IG.jpg"
+        val values =
+          ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, MIME_JPEG)
+            put(
+              MediaStore.MediaColumns.RELATIVE_PATH,
+              "${Environment.DIRECTORY_PICTURES}/$ALBUM_FOLDER/$INSTAGRAM_FOLDER",
+            )
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+          }
+        val target =
+          resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: return@runCatching null
+        val ok =
+          resolver.openOutputStream(target)?.use {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, IG_JPEG_QUALITY, it)
+          } == true
+        if (!ok) {
+          resolver.delete(target, null, null)
+          return@runCatching null
+        }
+        resolver.update(
+          target,
+          ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
+          null,
+          null,
+        )
+        target
+      }.getOrNull()
+    }
+
+  /**
    * Queries recent photos created by Camera Minimal in Pictures/CameraMinimal.
    * On Android 10+, scoped storage grants automatic read access to media owned by this app.
    */
@@ -204,8 +306,10 @@ class PhotoStorageManager(private val context: Context) {
           MediaStore.Images.Media.DATE_ADDED,
           MediaStore.Images.Media.MIME_TYPE,
         )
-      val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?"
-      val selectionArgs = arrayOf("%$ALBUM_FOLDER%")
+      val selection =
+        "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND " +
+          "${MediaStore.Images.Media.RELATIVE_PATH} NOT LIKE ?"
+      val selectionArgs = arrayOf("%$ALBUM_FOLDER%", "%$ALBUM_FOLDER/$INSTAGRAM_FOLDER%")
       val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC"
 
       runCatching {

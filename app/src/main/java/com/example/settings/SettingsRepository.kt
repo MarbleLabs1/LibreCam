@@ -31,6 +31,7 @@ class SettingsRepository(private val context: Context) {
     val HISTOGRAM_ENABLED = booleanPreferencesKey("histogram_enabled")
     val ZEBRA_ENABLED = booleanPreferencesKey("zebra_enabled")
     val LEVEL_ENABLED = booleanPreferencesKey("level_enabled")
+    val INSTAGRAM_COPY = booleanPreferencesKey("instagram_copy_enabled")
     val VOLUME_SHUTTER = booleanPreferencesKey("volume_shutter_enabled")
   }
 
@@ -64,6 +65,7 @@ class SettingsRepository(private val context: Context) {
           histogramEnabled = prefs[Keys.HISTOGRAM_ENABLED] ?: false,
           zebraEnabled = prefs[Keys.ZEBRA_ENABLED] ?: false,
           levelEnabled = prefs[Keys.LEVEL_ENABLED] ?: false,
+          instagramCopyEnabled = prefs[Keys.INSTAGRAM_COPY] ?: true,
           volumeShutterEnabled = prefs[Keys.VOLUME_SHUTTER] ?: true,
         )
       }
@@ -96,6 +98,10 @@ class SettingsRepository(private val context: Context) {
 
   suspend fun setGridEnabled(enabled: Boolean) {
     context.cameraSettingsDataStore.edit { it[Keys.GRID_ENABLED] = enabled }
+  }
+
+  suspend fun setInstagramCopyEnabled(enabled: Boolean) {
+    context.cameraSettingsDataStore.edit { it[Keys.INSTAGRAM_COPY] = enabled }
   }
 
   suspend fun setLevelEnabled(enabled: Boolean) {

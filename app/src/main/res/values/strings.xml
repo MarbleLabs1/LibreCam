@@ -29,6 +29,8 @@
     <string name="settings_natural_color">Calibração natural de cor</string>
     <string name="settings_natural_color_desc">Redução de ruído moderada e sem saturação artificial</string>
     <string name="settings_grid">Grade de composição</string>
+    <string name="settings_instagram">Cópia para Instagram</string>
+    <string name="settings_instagram_desc">Salva também uma versão 1080 px (4:5 máx.), sRGB, pronta para postar sem perder nitidez</string>
     <string name="settings_level">Nível de horizonte</string>
     <string name="settings_level_desc">Linha que fica verde quando o celular está reto</string>
     <string name="settings_volume_shutter">Volume como obturador</string>

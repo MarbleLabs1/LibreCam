@@ -73,6 +73,7 @@ fun AdvancedSettingsSheet(
   onHistogramChange: (Boolean) -> Unit,
   onZebraChange: (Boolean) -> Unit,
   onLevelChange: (Boolean) -> Unit,
+  onInstagramCopyChange: (Boolean) -> Unit,
   onVolumeShutterChange: (Boolean) -> Unit,
   onHapticsChange: (Boolean) -> Unit,
   onDismiss: () -> Unit,
@@ -256,6 +257,15 @@ fun AdvancedSettingsSheet(
         checked = settings.zebraEnabled,
         testTag = "switch_zebra",
         onCheckedChange = onZebraChange,
+      )
+
+      SettingToggleRow(
+        icon = Icons.Outlined.AutoAwesome,
+        title = stringResource(R.string.settings_instagram),
+        subtitle = stringResource(R.string.settings_instagram_desc),
+        checked = settings.instagramCopyEnabled,
+        testTag = "switch_instagram",
+        onCheckedChange = onInstagramCopyChange,
       )
 
       SettingToggleRow(

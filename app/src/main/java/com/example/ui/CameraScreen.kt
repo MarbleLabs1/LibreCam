@@ -314,6 +314,7 @@ fun CameraScreen(
       onHistogramChange = viewModel::setHistogramEnabled,
       onZebraChange = viewModel::setZebraEnabled,
       onLevelChange = viewModel::setLevelEnabled,
+      onInstagramCopyChange = viewModel::setInstagramCopyEnabled,
       onVolumeShutterChange = viewModel::setVolumeShutterEnabled,
       onHapticsChange = viewModel::setHapticsEnabled,
       onDismiss = { viewModel.setAdvancedSettingsOpen(false) },
