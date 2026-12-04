@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Camera
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.HdrOn
@@ -70,6 +71,7 @@ fun AdvancedSettingsSheet(
   onNaturalColorChange: (Boolean) -> Unit,
   onGridChange: (Boolean) -> Unit,
   onHistogramChange: (Boolean) -> Unit,
+  onZebraChange: (Boolean) -> Unit,
   onHapticsChange: (Boolean) -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -243,6 +245,15 @@ fun AdvancedSettingsSheet(
         checked = settings.histogramEnabled,
         testTag = "switch_histogram",
         onCheckedChange = onHistogramChange,
+      )
+
+      SettingToggleRow(
+        icon = Icons.Outlined.WbSunny,
+        title = stringResource(R.string.settings_zebra),
+        subtitle = stringResource(R.string.settings_zebra_desc),
+        checked = settings.zebraEnabled,
+        testTag = "switch_zebra",
+        onCheckedChange = onZebraChange,
       )
 
       SettingToggleRow(

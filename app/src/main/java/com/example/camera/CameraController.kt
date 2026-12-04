@@ -64,6 +64,8 @@ data class CameraSessionState(
   val histogram: List<Float> = emptyList(),
   val highlightClipPercent: Float = 0f,
   val shadowClipPercent: Float = 0f,
+  /** ZEBRA_COLS x ZEBRA_ROWS upright cells (row-major); true = blown highlights. */
+  val zebraCells: List<Boolean> = emptyList(),
   val exposureRange: Range<Int> = Range(0, 0),
   val exposureIndex: Int = 0,
   val exposureStep: Float = 0f,
@@ -86,6 +88,8 @@ class CameraController(
     private const val ANALYSIS_INTERVAL_MS = 650L
     private const val NIGHT_HYSTERESIS_MS = 1800L
     private const val HISTOGRAM_BINS = 32
+    const val ZEBRA_COLS = 12
+    const val ZEBRA_ROWS = 16
   }
 
   private val mainExecutor = ContextCompat.getMainExecutor(context)
@@ -414,6 +418,13 @@ class CameraController(
         idx += step
       }
       if (count == 0) return
+      val zebra =
+        if (currentSettings.zebraEnabled) {
+          computeZebraCells(buffer, image.width, image.height, yPlane.rowStride,
+            yPlane.pixelStride, image.imageInfo.rotationDegrees)
+        } else {
+          emptyList()
+        }
       val tallest = (bins.maxOrNull() ?: 1).coerceAtLeast(1).toFloat()
       val normalized = bins.map { it / tallest }
       val highlightPct = highlights * 100f / count
@@ -423,6 +434,7 @@ class CameraController(
           histogram = normalized,
           highlightClipPercent = highlightPct,
           shadowClipPercent = shadowPct,
+          zebraCells = zebra,
         )
       }
       val avgLuma = sum.toFloat() / count.toFloat()
@@ -452,6 +464,46 @@ class CameraController(
     } finally {
       image.close()
     }
+  }
+
+  /**
+   * Flags upright grid cells where most sampled pixels are blown out (Y >= 250).
+   * The analysis frame is in sensor orientation, so cells are mapped through [rotation].
+   */
+  private fun computeZebraCells(
+    buffer: java.nio.ByteBuffer,
+    width: Int,
+    height: Int,
+    rowStride: Int,
+    pixelStride: Int,
+    rotation: Int,
+  ): List<Boolean> {
+    val samples = 4
+    val out = ArrayList<Boolean>(ZEBRA_COLS * ZEBRA_ROWS)
+    for (row in 0 until ZEBRA_ROWS) {
+      for (col in 0 until ZEBRA_COLS) {
+        var hot = 0
+        for (sy in 0 until samples) {
+          for (sx in 0 until samples) {
+            val u = (col + (sx + 0.5f) / samples) / ZEBRA_COLS
+            val v = (row + (sy + 0.5f) / samples) / ZEBRA_ROWS
+            val (nx, ny) =
+              when (rotation) {
+                90 -> v to (1f - u)
+                180 -> (1f - u) to (1f - v)
+                270 -> (1f - v) to u
+                else -> u to v
+              }
+            val px = (nx * (width - 1)).toInt().coerceIn(0, width - 1)
+            val py = (ny * (height - 1)).toInt().coerceIn(0, height - 1)
+            val pos = py * rowStride + px * pixelStride
+            if (pos < buffer.limit() && (buffer.get(pos).toInt() and 0xFF) >= 250) hot++
+          }
+        }
+        out.add(hot * 2 >= samples * samples)
+      }
+    }
+    return out
   }
 
   private fun onLowLightChanged(isLow: Boolean, luma: Float) {

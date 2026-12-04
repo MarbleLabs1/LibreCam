@@ -108,7 +108,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.R
+import androidx.compose.ui.graphics.drawscope.clipRect
 import com.example.camera.ActiveSceneMode
+import com.example.camera.CameraController
 import com.example.camera.CameraSessionState
 import com.example.settings.CameraFlashMode
 import com.example.settings.CameraSettings
@@ -300,6 +302,7 @@ fun CameraScreen(
       onNaturalColorChange = viewModel::setNaturalColorCalibration,
       onGridChange = viewModel::setGridEnabled,
       onHistogramChange = viewModel::setHistogramEnabled,
+      onZebraChange = viewModel::setZebraEnabled,
       onHapticsChange = viewModel::setHapticsEnabled,
       onDismiss = { viewModel.setAdvancedSettingsOpen(false) },
     )
@@ -364,6 +367,11 @@ private fun CameraViewfinderContent(
     // Optional minimalist rule-of-thirds composition grid
     if (settings.gridEnabled) {
       CompositionGridOverlay(modifier = Modifier.fillMaxSize())
+    }
+
+    // Optional zebra stripes over blown-out highlights
+    if (settings.zebraEnabled && sessionState.zebraCells.isNotEmpty()) {
+      ZebraOverlay(cells = sessionState.zebraCells, modifier = Modifier.fillMaxSize())
     }
 
     // Optional live histogram with highlight/shadow clipping warning
@@ -784,6 +792,33 @@ private fun StatusModePill(
         color = accentColor,
         fontWeight = FontWeight.SemiBold,
       )
+    }
+  }
+}
+
+@Composable
+private fun ZebraOverlay(cells: List<Boolean>, modifier: Modifier = Modifier) {
+  Canvas(modifier = modifier.testTag("zebra_overlay")) {
+    val cols = CameraController.ZEBRA_COLS
+    val rows = CameraController.ZEBRA_ROWS
+    val cw = size.width / cols
+    val ch = size.height / rows
+    cells.forEachIndexed { i, hot ->
+      if (!hot) return@forEachIndexed
+      val x = (i % cols) * cw
+      val y = (i / cols) * ch
+      clipRect(left = x, top = y, right = x + cw, bottom = y + ch) {
+        var d = -ch
+        while (d < cw) {
+          drawLine(
+            color = FocusAmber.copy(alpha = 0.75f),
+            start = androidx.compose.ui.geometry.Offset(x + d, y + ch),
+            end = androidx.compose.ui.geometry.Offset(x + d + ch, y),
+            strokeWidth = 3f,
+          )
+          d += 14f
+        }
+      }
     }
   }
 }

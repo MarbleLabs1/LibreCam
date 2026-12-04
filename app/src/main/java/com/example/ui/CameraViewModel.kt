@@ -253,6 +253,10 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch { settingsRepository.setGridEnabled(enabled) }
   }
 
+  fun setZebraEnabled(enabled: Boolean) {
+    viewModelScope.launch { settingsRepository.setZebraEnabled(enabled) }
+  }
+
   fun setHistogramEnabled(enabled: Boolean) {
     viewModelScope.launch { settingsRepository.setHistogramEnabled(enabled) }
   }

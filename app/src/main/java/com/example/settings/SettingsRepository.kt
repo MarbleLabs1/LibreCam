@@ -29,6 +29,7 @@ class SettingsRepository(private val context: Context) {
     val GRID_ENABLED = booleanPreferencesKey("grid_enabled")
     val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
     val HISTOGRAM_ENABLED = booleanPreferencesKey("histogram_enabled")
+    val ZEBRA_ENABLED = booleanPreferencesKey("zebra_enabled")
   }
 
   val settings: Flow<CameraSettings> =
@@ -59,6 +60,7 @@ class SettingsRepository(private val context: Context) {
           gridEnabled = prefs[Keys.GRID_ENABLED] ?: false,
           hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
           histogramEnabled = prefs[Keys.HISTOGRAM_ENABLED] ?: false,
+          zebraEnabled = prefs[Keys.ZEBRA_ENABLED] ?: false,
         )
       }
 
@@ -90,6 +92,10 @@ class SettingsRepository(private val context: Context) {
 
   suspend fun setGridEnabled(enabled: Boolean) {
     context.cameraSettingsDataStore.edit { it[Keys.GRID_ENABLED] = enabled }
+  }
+
+  suspend fun setZebraEnabled(enabled: Boolean) {
+    context.cameraSettingsDataStore.edit { it[Keys.ZEBRA_ENABLED] = enabled }
   }
 
   suspend fun setHistogramEnabled(enabled: Boolean) {
