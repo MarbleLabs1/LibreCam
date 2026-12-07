@@ -137,6 +137,7 @@ fun CameraScreen(
 ) {
   val context = LocalContext.current
   val view = LocalView.current
+  val accelerometerAvailable = remember { hasAccelerometer(context) }
   val lifecycleOwner = LocalLifecycleOwner.current
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -402,7 +403,7 @@ private fun CameraViewfinderContent(
     }
 
     // Optional horizon level (uses the accelerometer)
-    if (settings.levelEnabled && hasAccelerometer(context)) {
+    if (settings.levelEnabled && accelerometerAvailable) {
       LevelIndicator(modifier = Modifier.align(Alignment.Center))
     }
 
