@@ -174,13 +174,15 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch { settingsRepository.cycleFlashMode(current) }
   }
 
+  private val captureInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+
   fun capturePhoto(hasLegacyWritePermission: Boolean) {
     val capture = cameraController.imageCapture
     if (capture == null || !sessionState.value.isBound) {
       showMessage("Câmera ainda inicializando. Tente novamente.", isError = true)
       return
     }
-    if (_uiState.value.isCapturing) return
+    if (!captureInFlight.compareAndSet(false, true)) return
 
     val useRaw =
       settings.value.captureFormat == CaptureFormat.RAW_PLUS_JPEG &&
@@ -204,14 +206,22 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
           state.copy(isCapturing = false, recentPhotos = updatedList)
         }
         if (settings.value.instagramCopyEnabled && saved.uri != android.net.Uri.EMPTY) {
-          launch { storageManager.createInstagramCopy(saved.uri) }
+          launch {
+            val ig = storageManager.createInstagramCopy(saved.uri, saved.displayName.removeSuffix(".jpg"))
+            if (ig == null) showMessage("Não foi possível criar a cópia para Instagram", isError = true)
+          }
         }
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        _uiState.update { it.copy(isCapturing = false) }
+        throw e
       } catch (e: Exception) {
         _uiState.update { it.copy(isCapturing = false) }
         showMessage(
           e.localizedMessage ?: "Erro ao salvar foto. Verifique o armazenamento.",
           isError = true,
         )
+      } finally {
+        captureInFlight.set(false)
       }
     }
   }

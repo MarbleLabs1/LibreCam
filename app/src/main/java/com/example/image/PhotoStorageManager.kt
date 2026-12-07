@@ -48,7 +48,7 @@ class PhotoStorageManager(private val context: Context) {
     private const val IG_WIDTH = 1080
     private const val IG_MAX_RATIO_TALL = 1.25f // 4:5 portrait
     private const val IG_MAX_RATIO_WIDE = 1.91f // 1.91:1 landscape
-    private const val IG_JPEG_QUALITY = 90
+    private const val IG_JPEG_QUALITY = 92
   }
 
   private fun createTimestampName(): String =
@@ -155,6 +155,11 @@ class PhotoStorageManager(private val context: Context) {
           object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
               val savedUri = outputFileResults.savedUri ?: fallbackUri ?: Uri.EMPTY
+              // takePicture(raw, jpeg) reports each file separately: wait for the JPEG one.
+              val isDng =
+                context.contentResolver.getType(savedUri)?.contains("dng", ignoreCase = true) == true ||
+                  savedUri.toString().endsWith(".dng", ignoreCase = true)
+              if (isDng) return
               if (continuation.isActive) {
                 continuation.resume(
                   SavedPhoto(uri = savedUri, displayName = "$baseName.jpg", isRawPaired = true)
@@ -198,18 +203,28 @@ class PhotoStorageManager(private val context: Context) {
 
   /**
    * Saves an Instagram-ready copy of [source]: upright (EXIF applied), sRGB, 1080 px wide,
-   * framing clamped to Instagram's 4:5 .. 1.91:1 limits, JPEG quality 90.
+   * framing clamped to Instagram's 4:5 .. 1.91:1 limits, JPEG quality 92.
    * Uploading at exactly 1080 px avoids Instagram's own resize, the main cause of soft photos.
-   * Returns null on Android 9 and below (no scoped storage) or on failure; the original is untouched.
+   * Returns null when the copy could not be made (the original is never touched).
    */
-  suspend fun createInstagramCopy(source: Uri): Uri? =
+  suspend fun createInstagramCopy(source: Uri, baseName: String? = null): Uri? =
     withContext(Dispatchers.IO) {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext null
-      runCatching {
-        val resolver = context.contentResolver
+      val resolver = context.contentResolver
+      var bitmap: Bitmap? = null
+      var target: Uri? = null
+      var success = false
+
+      fun swap(next: Bitmap) {
+        val old = bitmap
+        bitmap = next
+        if (old != null && old !== next && !old.isRecycled) old.recycle()
+      }
+
+      try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
 
         var sample = 1
         while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= IG_WIDTH) sample *= 2
@@ -221,9 +236,10 @@ class PhotoStorageManager(private val context: Context) {
               inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
             }
           }
-        var bitmap =
+        val decoded =
           resolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
-            ?: return@runCatching null
+            ?: return@withContext null
+        bitmap = decoded
 
         val orientation =
           resolver.openInputStream(source)?.use {
@@ -237,26 +253,46 @@ class PhotoStorageManager(private val context: Context) {
           ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
           ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
           ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+          ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.setRotate(90f)
+            matrix.postScale(-1f, 1f)
+          }
+          ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.setRotate(-90f)
+            matrix.postScale(-1f, 1f)
+          }
         }
         if (!matrix.isIdentity) {
-          bitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+          val b = bitmap!!
+          swap(Bitmap.createBitmap(b, 0, 0, b.width, b.height, matrix, true))
         }
 
         // Clamp the aspect ratio to what Instagram accepts without its own cropping.
-        val ratio = bitmap.height.toFloat() / bitmap.width.toFloat()
-        if (ratio > IG_MAX_RATIO_TALL) {
-          val newH = (bitmap.width * IG_MAX_RATIO_TALL).toInt()
-          bitmap = Bitmap.createBitmap(bitmap, 0, (bitmap.height - newH) / 2, bitmap.width, newH)
-        } else if (1f / ratio > IG_MAX_RATIO_WIDE) {
-          val newW = (bitmap.height * IG_MAX_RATIO_WIDE).toInt()
-          bitmap = Bitmap.createBitmap(bitmap, (bitmap.width - newW) / 2, 0, newW, bitmap.height)
-        }
-        if (bitmap.width > IG_WIDTH) {
-          val newH = (bitmap.height * IG_WIDTH.toFloat() / bitmap.width).toInt()
-          bitmap = Bitmap.createScaledBitmap(bitmap, IG_WIDTH, newH, true)
+        run {
+          val b = bitmap!!
+          val ratio = b.height.toFloat() / b.width.toFloat()
+          if (ratio > IG_MAX_RATIO_TALL) {
+            val newH = (b.width * IG_MAX_RATIO_TALL).toInt()
+            swap(Bitmap.createBitmap(b, 0, (b.height - newH) / 2, b.width, newH))
+          } else if (1f / ratio > IG_MAX_RATIO_WIDE) {
+            val newW = (b.height * IG_MAX_RATIO_WIDE).toInt()
+            swap(Bitmap.createBitmap(b, (b.width - newW) / 2, 0, newW, b.height))
+          }
         }
 
-        val name = createTimestampName() + "_IG.jpg"
+        // Downscale in halving steps, then to exactly 1080 px: avoids aliasing on 12-50 MP photos.
+        while (bitmap!!.width / 2 >= IG_WIDTH) {
+          val b = bitmap!!
+          swap(Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true))
+        }
+        if (bitmap!!.width > IG_WIDTH) {
+          val b = bitmap!!
+          swap(
+            Bitmap.createScaledBitmap(b, IG_WIDTH, (b.height * IG_WIDTH.toFloat() / b.width).toInt(), true)
+          )
+        }
+
+        val name = (baseName ?: createTimestampName()) + "_IG.jpg"
         val values =
           ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
@@ -265,27 +301,33 @@ class PhotoStorageManager(private val context: Context) {
               MediaStore.MediaColumns.RELATIVE_PATH,
               "${Environment.DIRECTORY_PICTURES}/$ALBUM_FOLDER/$INSTAGRAM_FOLDER",
             )
+            put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis())
             put(MediaStore.MediaColumns.IS_PENDING, 1)
           }
-        val target =
+        target =
           resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            ?: return@runCatching null
+            ?: return@withContext null
         val ok =
-          resolver.openOutputStream(target)?.use {
-            bitmap.compress(Bitmap.CompressFormat.JPEG, IG_JPEG_QUALITY, it)
+          resolver.openOutputStream(target!!)?.use {
+            bitmap!!.compress(Bitmap.CompressFormat.JPEG, IG_JPEG_QUALITY, it)
           } == true
-        if (!ok) {
-          resolver.delete(target, null, null)
-          return@runCatching null
-        }
+        if (!ok) return@withContext null
         resolver.update(
-          target,
+          target!!,
           ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
           null,
           null,
         )
+        success = true
         target
-      }.getOrNull()
+      } catch (e: Throwable) {
+        // Includes OutOfMemoryError: report as failure instead of crashing the capture flow.
+        android.util.Log.w("PhotoStorage", "Instagram copy failed", e)
+        null
+      } finally {
+        if (!success) target?.let { runCatching { resolver.delete(it, null, null) } }
+        bitmap?.let { if (!it.isRecycled) it.recycle() }
+      }
     }
 
   /**

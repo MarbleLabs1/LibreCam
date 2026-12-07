@@ -14,16 +14,23 @@ class MainActivity : ComponentActivity() {
   /** Set by the camera screen; returns true when the volume key was consumed as a shutter press. */
   var volumeShutterHandler: (() -> Boolean)? = null
 
+  private var volumeDownConsumed = false
+
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
     val isVolume =
       event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
     if (isVolume) {
-      if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-        if (volumeShutterHandler?.invoke() == true) return true
-      } else if (volumeShutterHandler != null && event.action == KeyEvent.ACTION_UP) {
-        // Swallow the matching key-up only while the shutter handler is active.
-        return super.dispatchKeyEvent(event)
+      when {
+        event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 ->
+          volumeDownConsumed = volumeShutterHandler?.invoke() == true
+        // Holding the key repeats ACTION_DOWN, and ACTION_UP ends the press: keep swallowing both
+        // so the system volume doesn't change during a shutter press.
+        else -> if (volumeDownConsumed && event.action == KeyEvent.ACTION_UP) {
+          volumeDownConsumed = false
+          return true
+        }
       }
+      if (volumeDownConsumed) return true
     }
     return super.dispatchKeyEvent(event)
   }

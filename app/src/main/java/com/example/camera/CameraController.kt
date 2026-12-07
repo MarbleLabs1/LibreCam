@@ -88,6 +88,8 @@ class CameraController(
     private const val ANALYSIS_INTERVAL_MS = 650L
     private const val NIGHT_HYSTERESIS_MS = 1800L
     private const val HISTOGRAM_BINS = 32
+    private const val NIGHT_EXIT_LUMA = 110f
+    private const val NIGHT_REBIND_COOLDOWN_MS = 8000L
     const val ZEBRA_COLS = 12
     const val ZEBRA_ROWS = 16
   }
@@ -102,6 +104,7 @@ class CameraController(
   var imageCapture: ImageCapture? = null
     private set
   private var imageAnalysis: ImageAnalysis? = null
+  @Volatile private var lastNightRebindAt = 0L
 
   private var currentPreviewView: PreviewView? = null
   private var currentLifecycleOwner: LifecycleOwner? = null
@@ -266,7 +269,7 @@ class CameraController(
       ImageCapture.Builder()
         .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
         .setResolutionSelector(resolutionSelector)
-        .setJpegQuality(100)
+        .setJpegQuality(95)
         .setFlashMode(mapFlashMode(settings.flashMode))
         .setTargetRotation(rotation)
 
@@ -400,22 +403,31 @@ class CameraController(
 
       val yPlane = image.planes.firstOrNull() ?: return
       val buffer = yPlane.buffer
-      val step = 16 // Subsample stride for minimal CPU overhead
+      val step = 8 // Subsample stride (pixels) for minimal CPU overhead
       var sum = 0L
       var count = 0
-      val limit = buffer.remaining()
+      val limit = buffer.limit()
       val bins = IntArray(HISTOGRAM_BINS)
       var highlights = 0
       var shadows = 0
-      var idx = 0
-      while (idx < limit) {
-        val y = buffer.get(idx).toInt() and 0xFF
-        sum += y
-        bins[y * HISTOGRAM_BINS / 256]++
-        if (y >= 250) highlights++
-        if (y <= 5) shadows++
-        count++
-        idx += step
+      val rowStride = yPlane.rowStride
+      val pixelStride = yPlane.pixelStride
+      var row = 0
+      while (row < image.height) {
+        var col = 0
+        while (col < image.width) {
+          val pos = row * rowStride + col * pixelStride
+          if (pos < limit) {
+            val y = buffer.get(pos).toInt() and 0xFF
+            sum += y
+            bins[y * HISTOGRAM_BINS / 256]++
+            if (y >= 250) highlights++
+            if (y <= 5) shadows++
+            count++
+          }
+          col += step
+        }
+        row += step
       }
       if (count == 0) return
       val zebra =
@@ -448,7 +460,7 @@ class CameraController(
         } else {
           _state.update { it.copy(sceneLuma = avgLuma) }
         }
-      } else if (currentlyLowLight && avgLuma > LOW_LIGHT_EXIT_LUMA) {
+      } else if (currentlyLowLight && avgLuma > exitLumaThreshold()) {
         if (brightCandidateSince == 0L) brightCandidateSince = now
         lowLightCandidateSince = 0L
         if (now - brightCandidateSince >= NIGHT_HYSTERESIS_MS) {
@@ -461,6 +473,8 @@ class CameraController(
         brightCandidateSince = 0L
         _state.update { it.copy(sceneLuma = avgLuma) }
       }
+    } catch (e: Exception) {
+      Log.w(TAG, "Frame analysis failed", e)
     } finally {
       image.close()
     }
@@ -506,6 +520,10 @@ class CameraController(
     return out
   }
 
+  /** While the NIGHT extension brightens the preview, require a much brighter scene to leave it. */
+  private fun exitLumaThreshold(): Float =
+    if (_state.value.activeSceneMode == ActiveSceneMode.NIGHT) NIGHT_EXIT_LUMA else LOW_LIGHT_EXIT_LUMA
+
   private fun onLowLightChanged(isLow: Boolean, luma: Float) {
     _state.update { it.copy(isLowLight = isLow, sceneLuma = luma) }
     val cam = camera ?: return
@@ -516,6 +534,11 @@ class CameraController(
       }
     } else if (currentSettings.autoNightDetection && caps.supportsNightExtension && !caps.supportsLowLightBoost) {
       // Smoothly rebind to ExtensionMode.NIGHT when hardware uses Vendor Extensions instead of LLB
+      val inNight = _state.value.activeSceneMode == ActiveSceneMode.NIGHT
+      if (inNight == isLow) return // already in the right mode: no rebind needed
+      val now = SystemClock.elapsedRealtime()
+      if (now - lastNightRebindAt < NIGHT_REBIND_COOLDOWN_MS) return
+      lastNightRebindAt = now
       val owner = currentLifecycleOwner ?: return
       val previewView = currentPreviewView ?: return
       scope.launch(Dispatchers.Main) {

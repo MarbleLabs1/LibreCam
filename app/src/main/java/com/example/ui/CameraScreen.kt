@@ -158,7 +158,7 @@ fun CameraScreen(
       contract = ActivityResultContracts.RequestPermission(),
       onResult = { granted ->
         hasLegacyWritePermission = granted
-        viewModel.capturePhoto(hasLegacyWritePermission = granted)
+        if (granted) viewModel.capturePhoto(hasLegacyWritePermission = true)
       },
     )
 
@@ -173,7 +173,26 @@ fun CameraScreen(
     }
   }
   val currentTrigger by rememberUpdatedState(triggerShutter)
-  val volumeEnabled by rememberUpdatedState(settings.volumeShutterEnabled)
+  val volumeEnabled by rememberUpdatedState(
+    settings.volumeShutterEnabled &&
+      uiState.hasCameraPermission &&
+      !uiState.showAdvancedSettings &&
+      !uiState.showQuickGallery,
+  )
+  // Re-check the camera permission when coming back from system settings.
+  DisposableEffect(lifecycleOwner) {
+    val observer =
+      androidx.lifecycle.LifecycleEventObserver { _, event ->
+        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+          val granted =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+              PackageManager.PERMISSION_GRANTED
+          viewModel.onPermissionResult(granted)
+        }
+      }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
   DisposableEffect(context) {
     val activity = context as? com.example.MainActivity
     activity?.volumeShutterHandler = { if (volumeEnabled) { currentTrigger(); true } else false }
@@ -383,7 +402,7 @@ private fun CameraViewfinderContent(
     }
 
     // Optional horizon level (uses the accelerometer)
-    if (settings.levelEnabled) {
+    if (settings.levelEnabled && hasAccelerometer(context)) {
       LevelIndicator(modifier = Modifier.align(Alignment.Center))
     }
 
@@ -813,6 +832,10 @@ private fun StatusModePill(
     }
   }
 }
+
+private fun hasAccelerometer(context: android.content.Context): Boolean =
+  (context.getSystemService(android.content.Context.SENSOR_SERVICE) as? android.hardware.SensorManager)
+    ?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null
 
 @Composable
 private fun LevelIndicator(modifier: Modifier = Modifier) {
