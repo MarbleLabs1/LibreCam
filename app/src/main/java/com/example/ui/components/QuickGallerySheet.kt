@@ -117,6 +117,7 @@ fun QuickGallerySheet(
         HorizontalPager(
           state = pagerState,
           modifier = Modifier.fillMaxSize(),
+          key = { index -> photos.getOrNull(index)?.uri?.toString() ?: index },
         ) { page ->
           val item = photos[page]
           Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

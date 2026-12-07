@@ -188,6 +188,7 @@ fun CameraScreen(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
               PackageManager.PERMISSION_GRANTED
           viewModel.onPermissionResult(granted)
+          viewModel.refreshRecentPhotos()
         }
       }
     lifecycleOwner.lifecycle.addObserver(observer)
@@ -440,6 +441,8 @@ private fun CameraViewfinderContent(
         reticle = reticle,
         sessionState = sessionState,
         onExposureChange = onExposureChange,
+        containerWidthPx = constraints.maxWidth.toFloat(),
+        containerHeightPx = constraints.maxHeight.toFloat(),
       )
     }
 
@@ -952,9 +955,16 @@ private fun FocusAndExposureOverlay(
   reticle: FocusReticleUi,
   sessionState: CameraSessionState,
   onExposureChange: (Int) -> Unit,
+  containerWidthPx: Float,
+  containerHeightPx: Float,
 ) {
   val density = LocalDensity.current
   val reticleSizePx = with(density) { 74.dp.toPx() }
+  // Keep the reticle plus the exposure bar fully on screen when tapping near the edges.
+  val rowWidthPx = with(density) { 140.dp.toPx() }
+  val rowHeightPx = with(density) { 130.dp.toPx() }
+  val maxX = (containerWidthPx - rowWidthPx - 16f).coerceAtLeast(16f)
+  val maxY = (containerHeightPx - rowHeightPx - 120f).coerceAtLeast(100f)
   val scale by animateFloatAsState(
     targetValue = if (reticle.locked) 0.94f else 1.06f,
     animationSpec = spring(stiffness = Spring.StiffnessMedium),
@@ -965,8 +975,8 @@ private fun FocusAndExposureOverlay(
     modifier =
       Modifier.offset {
         IntOffset(
-          x = (reticle.x - reticleSizePx / 2f).roundToInt().coerceAtLeast(16),
-          y = (reticle.y - reticleSizePx / 2f).roundToInt().coerceAtLeast(100),
+          x = (reticle.x - reticleSizePx / 2f).roundToInt().coerceIn(16, maxX.roundToInt()),
+          y = (reticle.y - reticleSizePx / 2f).roundToInt().coerceIn(100, maxY.roundToInt()),
         )
       },
     verticalAlignment = Alignment.CenterVertically,

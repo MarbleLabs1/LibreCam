@@ -230,10 +230,8 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch {
       val loaded = storageManager.loadOwnedRecentPhotos()
       if (loaded.isNotEmpty()) {
-        _uiState.update { state ->
-          val merged = (state.recentPhotos + loaded).distinctBy { it.uri }.take(24)
-          state.copy(recentPhotos = merged)
-        }
+        // Replace (not merge): photos deleted elsewhere must disappear from the quick gallery.
+        _uiState.update { state -> state.copy(recentPhotos = loaded.take(24)) }
       }
     }
   }
