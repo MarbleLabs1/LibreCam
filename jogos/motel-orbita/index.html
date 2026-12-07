@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motel Órbita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: noir de ficção científica com humor, néon na chuva
+   IDEA: o balcão de recepção de um motel de beira de rodovia espacial
+   PICTURE: o hóspede do outro lado do balcão, escolhas holográficas na frente
+   COLOUR and TYPE: noite roxa profunda, rosa néon e ciano; Monoton no letreiro, Chakra Petch no resto
+   LAYOUT: HUD, cena do balcão, escolhas; abaixo o prédio do motel e a equipe */
+:root{color-scheme:dark;--bg:#0d0716;--ink:#f3e9ff;--pink:#ff3fa4;--cyan:#38e8ff;--amb:#ffb347;--card:#1a0f2b}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Chakra Petch",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:radial-gradient(90% 60% at 50% 0,#2a1046,var(--bg) 70%)}
+main{max-width:980px;margin:0 auto;padding:10px 12px 24px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+#hud{grid-column:1/-1;display:grid;grid-template-columns:auto auto minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
+@media(max-width:520px){#hud{grid-template-columns:auto auto;row-gap:6px}#hud .meter{grid-column:span 1}}
+.chip{background:#ffffff10;border:1px solid #ffffff22;border-radius:10px;padding:5px 10px;white-space:nowrap;font-weight:700}
+.chip b{color:var(--amb)}
+.meter .l{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
+.meter .bar{height:9px;background:#00000080;border-radius:6px;overflow:hidden;border:1px solid #ffffff1a}
+.meter i{display:block;height:100%;transition:width .4s}
+#rep i{background:linear-gradient(90deg,#38e8ff,#7cffb2)}#heat i{background:linear-gradient(90deg,#ffb347,#ff3f5e)}
+.scene{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3.6;background:linear-gradient(180deg,#24103d,#3a1650 60%,#1a0b2a);border:1px solid #ff3fa433;box-shadow:0 20px 50px #0009}
+.win{position:absolute;left:5%;top:8%;width:30%;height:42%;border-radius:8px;background:linear-gradient(180deg,#0a1630,#1b2a55);overflow:hidden;box-shadow:inset 0 0 0 4px #120822}
+.win::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 14px,#9fc4ff22 14px 15px);animation:rain .6s linear infinite}
+.win::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(90deg,#ff3fa455 0 8%,transparent 8% 14%,#38e8ff44 14% 22%,transparent 22% 30%,#ffb34744 30% 34%,transparent 34% 44%,#ff3fa433 44% 58%,transparent 58% 66%,#38e8ff55 66% 80%,transparent 80%)}
+@keyframes rain{to{background-position:-30px 60px}}
+.sign{position:absolute;right:5%;top:7%;font:400 clamp(18px,4.2vw,30px) Monoton,cursive;color:#ffd6ee;text-shadow:0 0 6px var(--pink),0 0 18px var(--pink),0 0 34px var(--pink);animation:flick 5s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.4}95%{opacity:1}96%{opacity:.5}}
+.keys{position:absolute;right:6%;top:26%;display:grid;grid-template-columns:repeat(4,16px);gap:6px 10px}
+.keys span{width:16px;height:22px;border-radius:3px;background:#120822;border-top:3px solid #ffb347}
+.keys span.out{border-top-color:#ffffff22}
+#guest{position:absolute;left:50%;bottom:22%;width:min(52%,280px);transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s}
+#guest.away{transform:translate(120%,0);opacity:0}
+#guest svg{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 18px #0008)}
+.desk{position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(180deg,#4a2a1c,#2a160e);border-top:4px solid #ffb347;box-shadow:0 -10px 30px #ffb34733}
+.desk::before{content:"";position:absolute;left:8%;top:-14px;width:26px;height:16px;border-radius:13px 13px 2px 2px;background:linear-gradient(#ffe08a,#c9971c)}
+.desk::after{content:"";position:absolute;right:9%;top:-26px;width:44px;height:28px;border-radius:5px;background:#1b1430;box-shadow:inset 0 0 0 3px #38e8ff88}
+.lamp{position:absolute;left:0;right:0;top:0;height:100%;background:radial-gradient(40% 30% at 50% 96%,#ffb34722,transparent);pointer-events:none}
+#bubble{position:absolute;left:4%;right:4%;bottom:4%;background:#120822ee;border:1px solid #38e8ff66;border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px #0008;min-height:62px}
+#bubble .who{font-weight:700;color:var(--cyan);font-size:14px}
+#bubble .t{font-size:16px}
+#choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+#choices button,.btn{min-height:56px;border-radius:12px;padding:8px 12px;font:700 16px "Chakra Petch",sans-serif;cursor:pointer;color:var(--ink);text-transform:uppercase;letter-spacing:.02em;line-height:1.15}
+.c-blue{background:linear-gradient(180deg,#0e3a52cc,#082234cc);border:2px solid var(--cyan);box-shadow:0 0 18px #38e8ff44,inset 0 0 14px #38e8ff33}
+.c-orange{background:linear-gradient(180deg,#5a2a0ccc,#331606cc);border:2px solid var(--amb);box-shadow:0 0 18px #ffb34744,inset 0 0 14px #ffb34733}
+#choices button small{display:block;text-transform:none;font-weight:500;font-size:12px;opacity:.8;margin-top:3px}
+#choices button:hover{filter:brightness(1.2)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.full{grid-column:1/-1}
+aside{display:grid;gap:12px;align-content:start}
+.panel{background:var(--card);border:1px solid #ffffff1a;border-radius:16px;padding:12px}
+.panel h3{margin:0 0 8px;font-size:15px;color:var(--cyan);display:flex;justify-content:space-between}
+#bld{display:block;width:100%;height:auto;max-height:230px}
+#build{width:100%;margin-top:8px}
+.btn{background:linear-gradient(180deg,#ff3fa4,#b0156a);border:0;color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+#staff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st{border-radius:12px;padding:8px;background:linear-gradient(160deg,#2a1a45,#170d28);border:1px solid #ffffff22;font-size:13px}
+.st b{display:block;font-size:14px}.st .rk{float:right;font:400 16px Monoton,cursive;color:var(--amb)}
+.st .bn{color:#7cffb2}
+.empty{opacity:.55;font-size:13px}
+#log{font-size:13px;opacity:.8;max-height:120px;overflow:auto;margin:0;padding-left:18px}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#07030ecc;backdrop-filter:blur(5px);padding:16px;z-index:9}
+.ov.on{display:flex}
+.card{width:min(440px,100%);background:linear-gradient(180deg,#24113d,#140a22);border:2px solid #ff3fa466;border-radius:20px;padding:22px 20px;text-align:center;box-shadow:0 20px 60px #000b}
+.card h1{font:400 clamp(30px,8vw,44px)/1.1 Monoton,cursive;margin:0 0 8px;color:#ffd6ee;text-shadow:0 0 12px var(--pink)}
+.card h2{margin:0 0 6px;font-size:26px}
+.card p{margin:8px 0}
+.card .btn{margin-top:12px;min-width:200px}
+#mini .stagebox{position:relative;height:150px;border-radius:12px;background:#0b0616;margin:12px 0;overflow:hidden;border:1px solid #ffffff22}
+#mBar{position:absolute;left:10%;right:10%;top:50%;height:26px;margin-top:-13px;border-radius:13px;background:#ffffff14;overflow:hidden}
+#mZone{position:absolute;top:0;bottom:0;background:#7cffb2aa}
+#mFill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffb347,#ff3fa4)}
+#mMark{position:absolute;top:-6px;width:6px;height:38px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff}
+#mTime{font-weight:700;color:var(--amb)}
+.scard{background:linear-gradient(160deg,#3a1f66,#1a0d2e);border:2px solid var(--amb);border-radius:16px;padding:14px;text-align:left;margin-top:8px}
+.scard .top{display:flex;justify-content:space-between;align-items:center}
+.scard .rk{font:400 38px Monoton,cursive;color:var(--amb);text-shadow:0 0 10px #ffb347}
+.stat{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin-top:5px}
+.stat i{display:block;height:7px;border-radius:4px;background:linear-gradient(90deg,#38e8ff,#7cffb2)}
+#ovOver{background:#07030ee6}
+#ovOver.on{animation:siren .8s infinite}
+@keyframes siren{0%,100%{box-shadow:inset 0 0 120px #ff1f3d88}50%{box-shadow:inset 0 0 120px #1f6bff88}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.small{font-size:13px;opacity:.65}
+</style>
+</head>
+<body>
+<main>
+  <div id="hud">
+    <div class="chip">Dia <b id="day">1</b> · <span id="turn">1/4</span></div>
+    <div class="chip">Créditos <b id="money">100</b></div>
+    <div class="meter" id="rep"><div class="l"><span>Reputação</span><span id="repv">50</span></div><div class="bar"><i></i></div></div>
+    <div class="meter" id="heat"><div class="l"><span>Suspeita da polícia</span><span id="heatv">10</span></div><div class="bar"><i></i></div></div>
+  </div>
+  <section>
+    <div class="scene" aria-live="polite">
+      <div class="win"></div>
+      <div class="sign">ÓRBITA</div>
+      <div class="keys" id="keys"></div>
+      <div id="guest" class="away"></div>
+      <div class="lamp"></div>
+      <div class="desk"></div>
+      <div id="bubble"><div class="who" id="who">Recepção</div><div class="t" id="say">Abrindo o turno...</div></div>
+    </div>
+    <div id="choices"></div>
+  </section>
+  <aside>
+    <div class="panel"><h3><span>Motel Órbita</span><span id="flTxt">1/5 andares</span></h3>
+      <svg id="bld" viewBox="0 0 300 260" role="img" aria-label="Prédio do motel"></svg>
+      <button class="btn" id="build">Construir andar</button>
+      <p class="small" style="margin:6px 0 0">Meta: 5 andares. Cada andar aumenta a renda diária.</p></div>
+    <div class="panel"><h3><span>Equipe</span><span id="stN">0</span></h3><div id="staff"></div></div>
+    <div class="panel"><h3>Registro do turno</h3><ol id="log" reversed></ol></div>
+  </aside>
+</main>
+
+<div class="ov on" id="ovIntro"><div class="card">
+  <h1>Motel Órbita</h1>
+  <p>Você herdou um motel caindo aos pedaços na rodovia entre duas luas. Os hóspedes são estranhos. A polícia, mais ainda.</p>
+  <p class="small">Escolha bem: dinheiro rápido aumenta a suspeita. Suspeita em 100 = você vai preso. Reputação em 0 = falência.</p>
+  <button class="btn" id="bStart">Abrir o balcão</button>
+</div></div>
+<div class="ov" id="mini"><div class="card">
+  <h2 id="mT">Mini-jogo</h2><p id="mD"></p>
+  <div class="stagebox"><div id="mBar"><div id="mZone"></div><div id="mFill"></div><div id="mMark"></div></div></div>
+  <p>Tempo: <span id="mTime">5.0</span>s</p>
+  <button class="btn" id="mB">Vai!</button>
+</div></div>
+<div class="ov" id="ovCard"><div class="card">
+  <h2>Novo membro da equipe!</h2><div id="scard"></div>
+  <button class="btn" id="cB">Bem-vindo(a)</button>
+</div></div>
+<div class="ov" id="ovDay"><div class="card">
+  <h2 id="dT">Fim do dia</h2><div id="dBody"></div>
+  <button class="btn" id="dB">Próximo dia</button>
+</div></div>
+<div class="ov" id="ovOver"><div class="card">
+  <h1 id="oT">Preso!</h1><p id="oP"></p><p class="small" id="oS"></p>
+  <button class="btn" id="oB">Recomeçar</button>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- retratos ---------- */
+function portrait(o){const sk=o.skin,big=o.big,hw=big?56:42,hh=big?50:48,hy=big?92:96;let s=`<svg viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg">`;
+ if(o.ghost)s+=`<g opacity=".72">`;
+ s+=big?`<path d="M-10 230C-6 150 40 132 100 132S206 150 210 230Z" fill="${o.outfit}"/>`:`<path d="M22 230C24 168 58 150 100 150S176 168 178 230Z" fill="${o.outfit}"/>`;
+ s+=`<path d="M70 ${big?150:162}l30 26 30-26" fill="none" stroke="#0004" stroke-width="5"/>`;
+ s+=`<rect x="${100-14}" y="${hy+hh-14}" width="28" height="30" fill="${sk}"/>`;
+ if(o.hood)s+=`<path d="M${100-hw-14} ${hy+30}C${100-hw-14} ${hy-hh-30} ${100+hw+14} ${hy-hh-30} ${100+hw+14} ${hy+30}L${100+hw+4} ${hy+hh+20}H${100-hw-4}Z" fill="#1d1a26"/>`;
+ const ear=o.ears;
+ if(ear==='gato'||ear==='lince'){[-1,1].forEach(d=>{s+=`<path d="M${100+d*(hw-22)} ${hy-hh+18}L${100+d*(hw+6)} ${hy-hh-24}L${100+d*(hw-2)} ${hy-hh+30}Z" fill="${o.hair||sk}"/><path d="M${100+d*(hw-14)} ${hy-hh+18}L${100+d*(hw+1)} ${hy-hh-10}L${100+d*(hw-4)} ${hy-hh+24}Z" fill="#ffb3c8"/>`;if(ear==='lince')s+=`<path d="M${100+d*(hw+6)} ${hy-hh-24}l${d*2} -14" stroke="#111" stroke-width="4"/>`})}
+ if(ear==='pontuda')[-1,1].forEach(d=>s+=`<path d="M${100+d*(hw-4)} ${hy-6}L${100+d*(hw+26)} ${hy-26}L${100+d*(hw-2)} ${hy+12}Z" fill="${sk}"/>`);
+ if(ear==='chifre')[-1,1].forEach(d=>s+=`<path d="M${100+d*(hw-18)} ${hy-hh+14}C${100+d*(hw+10)} ${hy-hh-4} ${100+d*(hw+22)} ${hy-hh-36} ${100+d*(hw+4)} ${hy-hh-44}C${100+d*(hw+4)} ${hy-hh-20} ${100+d*(hw-6)} ${hy-hh} ${100+d*(hw-28)} ${hy-hh+24}Z" fill="#e8dcc0"/>`);
+ if(ear==='antena')[-1,1].forEach(d=>s+=`<path d="M${100+d*16} ${hy-hh+4}L${100+d*30} ${hy-hh-34}" stroke="${o.hair||'#ccc'}" stroke-width="4"/><circle cx="${100+d*30}" cy="${hy-hh-36}" r="7" fill="${o.glow||'#ff3fa4'}"/>`);
+ s+=`<ellipse cx="100" cy="${hy}" rx="${hw}" ry="${hh}" fill="${sk}"/>`;
+ if(o.robot)s+=`<path d="M${100-hw+6} ${hy+10}H${100+hw-6}" stroke="#0003" stroke-width="3"/><circle cx="${100-hw+8}" cy="${hy+24}" r="3" fill="#0004"/><circle cx="${100+hw-8}" cy="${hy+24}" r="3" fill="#0004"/>`;
+ if(o.hair&&!o.hood)s+=`<path d="M${100-hw-2} ${hy-6}C${100-hw-6} ${hy-hh-14} ${100+hw+6} ${hy-hh-14} ${100+hw+2} ${hy-6}C${100+hw-10} ${hy-hh+12} ${100-10} ${hy-hh+18} ${100-hw-2} ${hy-6}Z" fill="${o.hair}"/>`;
+ if(o.visor)s+=`<rect x="${100-hw+4}" y="${hy-14}" width="${hw*2-8}" height="20" rx="10" fill="#0b0616"/><rect x="${100-hw+10}" y="${hy-9}" width="${hw*2-20}" height="8" rx="4" fill="${o.eye}"/>`;
+ else{const ey=hy-6;[-1,1].forEach(d=>{s+=`<ellipse cx="${100+d*17}" cy="${ey}" rx="9" ry="${o.hood?5:8}" fill="${o.hood?o.eye:'#fff'}"/>`;if(!o.hood)s+=`<ellipse cx="${100+d*17+2}" cy="${ey+1}" rx="${ear==='gato'||ear==='lince'?3:5}" ry="6" fill="${o.eye}"/><circle cx="${100+d*17+4}" cy="${ey-2}" r="1.8" fill="#fff"/>`});
+  s+=`<path d="M${100-30} ${ey-16}l20 ${o.angry?6:-3}M${100+30} ${ey-16}l-20 ${o.angry?6:-3}" stroke="#0007" stroke-width="4" stroke-linecap="round"/>`}
+ const my=hy+24;
+ if(o.extra==='tentaculo')[-2,-1,0,1,2].forEach(i=>s+=`<path d="M${100+i*9} ${my-4}q${i*4} 26 ${i*8+4} 34" stroke="${sk}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M${100+i*9} ${my-4}q${i*4} 26 ${i*8+4} 34" stroke="#0002" stroke-width="2" fill="none"/>`);
+ else if(o.mouth==='dente')s+=`<path d="M${100-18} ${my}Q100 ${my+14} ${100+18} ${my}Z" fill="#3a0d1a"/><path d="M${100-12} ${my+1}l4 9 4-8M${100+12} ${my+1}l-4 9-4-8" fill="#fff"/>`;
+ else if(o.mouth==='sorriso')s+=`<path d="M${100-14} ${my}Q100 ${my+14} ${100+14} ${my}" stroke="#3a0d1a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ else s+=`<path d="M${100-12} ${my+4}H${100+12}" stroke="#3a0d1a" stroke-width="4" stroke-linecap="round"/>`;
+ if(o.extra==='cicatriz')s+=`<path d="M${100+8} ${hy-30}l16 34" stroke="#0006" stroke-width="3"/>`;
+ if(o.extra==='quepe')s+=`<path d="M${100-hw-2} ${hy-hh+16}H${100+hw+2}L${100+hw-6} ${hy-hh-14}H${100-hw+6}Z" fill="#1c2b4a"/><rect x="${100-hw-8}" y="${hy-hh+12}" width="${hw*2+16}" height="8" rx="4" fill="#0f1a30"/><circle cx="100" cy="${hy-hh}" r="6" fill="#ffd166"/>`;
+ if(o.extra==='mala')s+=`<g transform="translate(130 176) rotate(${o.wiggle||0})"><rect width="64" height="44" rx="6" fill="#5a3a22"/><rect x="24" y="-8" width="16" height="10" rx="3" fill="none" stroke="#2a1a10" stroke-width="4"/><path d="M0 22H64" stroke="#2a1a10" stroke-width="3"/></g>`;
+ if(o.ghost)s+=`</g>`;
+ return s+`</svg>`}
+
+const G={
+ kira:{name:'Kira, a mercenária',skin:'#f5d0b5',hair:'#ff5fb0',ears:'gato',eye:'#2ad19a',outfit:'#2b2b3a',mouth:'sorriso'},
+ orc:{name:'Sargento Grax (Polícia Orbital)',skin:'#7fa86a',outfit:'#1c2b4a',ears:'pontuda',eye:'#ff3b3b',mouth:'dente',extra:'quepe',angry:1},
+ corrupto:{name:'Cabo Vex (Polícia Orbital)',skin:'#b9a2d6',outfit:'#1c2b4a',ears:'pontuda',eye:'#ffd166',mouth:'sorriso',extra:'quepe'},
+ brutao:{name:'Brutão',skin:'#8fa3c7',outfit:'#5a4a3a',ears:'chifre',eye:'#ffb347',big:1,mouth:'sorriso'},
+ limp:{name:'Bip, robô da limpeza',skin:'#c9d3dc',outfit:'#38e8ff',visor:1,eye:'#38e8ff',robot:1,ears:'antena',glow:'#ffb347'},
+ encap:{name:'Encapuzado',skin:'#6b5b7a',outfit:'#1d1a26',hood:1,eye:'#ff3b3b',extra:'mala'},
+ inspetor:{name:'Inspetor 7-K',skin:'#9aa5ad',outfit:'#e8e2d0',visor:1,eye:'#ff3fa4',robot:1},
+ lince:{name:'Ronan, o lince',skin:'#d9a066',hair:'#8a5a2a',ears:'lince',eye:'#f2d43a',outfit:'#3d5a3a',extra:'cicatriz',angry:1},
+ polvo:{name:'Sr. Tentáculo',skin:'#b06ad9',outfit:'#20203a',eye:'#ffd166',extra:'tentaculo'},
+ influ:{name:'Lumi, influencer holográfica',skin:'#bff6ff',hair:'#ff3fa4',ears:'antena',eye:'#8a3ffc',outfit:'#ff3fa4',ghost:1,mouth:'sorriso'},
+ marte:{name:'Casal de Marte',skin:'#e0785a',outfit:'#7a3b2a',ears:'pontuda',eye:'#222',mouth:'serio',angry:1},
+ fantasma:{name:'Ninguém (hacker)',skin:'#9ad0c2',outfit:'#1a2a2a',hood:1,eye:'#7cffb2',ghost:1},
+ venda:{name:'Café-Bot 3000',skin:'#d98a3a',outfit:'#5a2a0c',visor:1,eye:'#ffd166',robot:1,ears:'antena',glow:'#7cffb2'},
+ andro:{name:'Ada, a androide',skin:'#e6eef5',hair:'#38e8ff',eye:'#38e8ff',outfit:'#3a4a6a',robot:1,mouth:'sorriso'}
+};
+const GEN=[['Viajante cansada','#f1c27d','#2a9d8f',null],['Minerador de asteroide','#a0785a','#6b6b3a','chifre'],['Turista de Vênus','#ffc8dd','#8a3ffc','antena'],['Caminhoneiro estelar','#c68642','#7a3b2a','pontuda'],['Estudante de Titã','#bde0fe','#264653',null],['Vendedor de seguros','#e0ac69','#3a3a5a',null]];
+
+/* ---------- equipe ---------- */
+const STAFF={
+ eng:{n:'Ada',c:'Engenheira',rk:'S',g:'andro',bn:'Andares 25% mais baratos; passa em vistorias',st:[4,9,6,5,8]},
+ seg:{n:'Ronan',c:'Segurança',rk:'A',g:'lince',bn:'Mini-jogos mais fáceis; suspeita sobe menos',st:[9,5,8,7,6]},
+ ger:{n:'Sr. Tentáculo',c:'Gerente',rk:'A',g:'polvo',bn:'+25% de renda diária',st:[3,8,5,6,7]},
+ hack:{n:'Ninguém',c:'Hacker',rk:'B',g:'fantasma',bn:'Suspeita cai 6 por dia',st:[2,9,7,3,5]}};
+const SNAMES=['Força','Intelecto','Agilidade','Vigor','Lealdade'];
+
+/* ---------- eventos ---------- */
+// fx: m=créditos r=reputação h=suspeita ; ch=chance de sucesso com ok/bad
+const EV={
+ kira:{g:'kira',t:'Rápido! Me esconde atrás do balcão. A polícia tá vindo. Te pago 80 créditos.',c:[
+  {t:'Esconder',s:'+80 créditos, suspeita sobe',k:'orange',fx:{m:80,h:10},msg:'Ela se encolhe debaixo do balcão e põe o dinheiro no seu bolso.',then:['patrulha',1]},
+  {t:'Recusar',s:'Fica limpo',k:'blue',fx:{r:-3},msg:'Ela bufa e foge pela janela de serviço.'}]},
+ patrulha:{g:'orc',t:'Procuramos uma fugitiva com orelhas de gato. Você viu alguém assim?',sched:1,c:[
+  {t:'Mentir',s:'Arriscado',k:'orange',ch:.65,ok:{fx:{h:4},msg:'Ele te encara... e vai embora resmungando.'},bad:{fx:{h:30,r:-5},msg:'Um miado escapa de baixo do balcão. Ele anota seu nome.'}},
+  {t:'Entregar ela',s:'Suspeita cai',k:'blue',fx:{h:-15,r:-8},msg:'Ela é levada algemada e grita que vai voltar.'}]},
+ brutao:{g:'brutao',t:'Quarto grande, por favor. Bem grande. Pago o dobro.',c:[
+  {t:'Levar ao 315',s:'Mini-jogo: empurrar',k:'orange',mini:'push',win:{fx:{m:90,r:6},msg:'Com um último empurrão ele passa pela porta. Gorjeta generosa!'},lose:{fx:{m:30,r:-8},msg:'Ele entalou e arrancou o batente. Pagou pouco.'},then:['q315',3]},
+  {t:'Dizer que lotou',s:'Perde o cliente',k:'blue',fx:{r:-5},msg:'Ele vai embora e o chão treme a cada passo.'}]},
+ q315:{g:'limp',t:'Bip-bip. O hóspede do quarto 315 não fez check-out e não atende a porta.',sched:1,c:[
+  {t:'Entrar sozinho',s:'50% de chance',k:'orange',ch:.5,ok:{fx:{m:60,r:6},msg:'Ele só estava roncando. Acorda envergonhado e deixa gorjeta.'},bad:{fx:{h:45},msg:'Ele está desacordado no chão... e a polícia entra bem nessa hora. Você é o principal suspeito!'}},
+  {t:'Chamar a polícia',s:'Seguro, mas mancha o nome',k:'blue',fx:{h:-10,r:-6},msg:'Os policiais levam o Brutão ao hospital. Você fica fora da confusão.'}]},
+ mala:{g:'encap',t:'Um quarto. Sem perguntas. ...Ignore o barulho da mala.',c:[
+  {t:'Não é da minha conta',s:'+70 créditos, suspeita sobe',k:'blue',fx:{m:70,h:20},msg:'Batidas abafadas vêm do quarto a noite toda.'},
+  {t:'Abrir a mala',s:'Mini-jogo: soco',k:'orange',mini:'punch',win:{fx:{r:15,h:-10},msg:'Um soco certeiro! Na mala havia uma androide desligada. Ela acorda e quer trabalhar pra você.',staff:'eng'},lose:{fx:{m:-40,r:-5},msg:'Ele desvia, te derruba e foge com a mala e o seu caixa.'}}]},
+ inspetor:{g:'inspetor',t:'Vistoria surpresa de segurança. Fiação, extintores, tudo.',c:[
+  {t:'Subornar',s:'-50 créditos',k:'orange',fx:{m:-50,h:12},msg:'Ele guarda o dinheiro e carimba o papel sem olhar nada.'},
+  {t:'Mostrar tudo',s:'Depende da equipe',k:'blue',need:'eng',ok:{fx:{r:10},msg:'A Ada deixou tudo impecável. Nota máxima!'},bad:{fx:{m:-40,r:-12},msg:'Fiação velha. Multa de 40 créditos.'}}]},
+ lince:{g:'lince',t:'Tô sangrando e sem créditos. Me dá uma cama e eu te devo uma.',c:[
+  {t:'Ajudar',s:'-25 créditos',k:'orange',fx:{m:-25,r:3},msg:'Você faz um curativo. Ele jura proteger o motel.',staff:'seg'},
+  {t:'Mandar embora',s:'Evita problema',k:'blue',fx:{h:-5,r:-3},msg:'Ele some na chuva, mancando.'}]},
+ polvo:{g:'polvo',t:'Gerenciei hotéis em três luas. Me contrate por 100 créditos e eu dobro seu lucro.',c:[
+  {t:'Contratar',s:'-100 créditos',k:'orange',fx:{m:-100},msg:'Ele já começa a reorganizar as chaves com seis braços.',staff:'ger',need$:100},
+  {t:'Agora não',s:'',k:'blue',fx:{},msg:'Ele deixa um cartão molhado no balcão.'}]},
+ propina:{g:'corrupto',t:'Taxa de proteção. 60 créditos e eu esqueço que este lugar existe.',c:[
+  {t:'Pagar',s:'-60, suspeita cai muito',k:'orange',fx:{m:-60,h:-25},msg:'Ele sorri e some com o dinheiro.'},
+  {t:'Recusar',s:'Suspeita sobe',k:'blue',fx:{h:15,r:5},msg:'Ele promete voltar com um mandado.'}]},
+ influ:{g:'influ',t:'Me dá um quarto de graça e eu faço uma review pra 2 milhões de seguidores!',c:[
+  {t:'Aceitar',s:'-20, reputação sobe',k:'orange',fx:{m:-20,r:18},msg:'Ela tira 400 selfies com o letreiro. O motel viraliza!'},
+  {t:'Recusar',s:'',k:'blue',fx:{r:-6},msg:'Ela posta uma review de uma estrela.'}]},
+ marte:{g:'marte',t:'O quarto 202 faz um barulho de motor a noite toda! Queremos desconto!',c:[
+  {t:'Dar desconto',s:'-30, reputação sobe',k:'blue',fx:{m:-30,r:8},msg:'Eles saem satisfeitos.'},
+  {t:'Ignorar',s:'',k:'orange',fx:{r:-8},msg:'Eles reclamam para todo o corredor.'}]},
+ fantasma:{g:'fantasma',t:'Suas câmeras gravaram coisas que a polícia adoraria ver. Eu apago tudo por 50.',c:[
+  {t:'Pagar',s:'-50, suspeita cai',k:'orange',fx:{m:-50,h:-20},msg:'As gravações somem. E ele decide ficar por aqui.',staff:'hack',need$:50},
+  {t:'Recusar',s:'Suspeita sobe',k:'blue',fx:{h:12},msg:'Um arquivo anônimo chega à delegacia.'}]},
+ venda:{g:'venda',t:'Máquina de café cósmico! Hóspedes felizes, +15 créditos por dia. Só 60!',c:[
+  {t:'Comprar',s:'-60, renda diária +15',k:'orange',fx:{m:-60},msg:'O saguão agora cheira a café de nebulosa.',flag:'cafe',need$:60},
+  {t:'Recusar',s:'',k:'blue',fx:{},msg:'O robô vai embora apitando, ofendido.'}]}
+};
+const POOL=['mala','inspetor','lince','polvo','propina','influ','marte','fantasma','venda'];
+
+/* ---------- estado ---------- */
+let S;
+function reset(){S={day:1,turn:0,money:100,rep:50,heat:10,floors:1,staff:[],flags:{},used:new Set(),sched:[],log:[],busy:false,
+ queue:['kira','gen','brutao','gen']}}
+const TURNS=4,COST=[0,120,200,320,460],GOAL=5;
+const has=k=>S.staff.includes(k);
+const floorCost=()=>Math.round(COST[S.floors]*(has('eng')?.75:1));
+
+/* ---------- som ---------- */
+let AC=null;function audio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function tone(f,d,type,v,f2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+const sfx={bell(){tone(1320,.6,'sine',.2);tone(1980,.4,'sine',.08)},coin(){tone(988,.08,'square',.08);setTimeout(()=>tone(1318,.15,'square',.08),70)},bad(){tone(220,.4,'sawtooth',.1,110)},
+ hit(){tone(120,.2,'triangle',.4,40)},build(){[392,523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.15),i*100))},siren(){for(let i=0;i<4;i++)setTimeout(()=>tone(i%2?700:950,.25,'square',.08),i*260)}};
+
+/* ---------- render ---------- */
+function hud(){$('day').textContent=S.day;$('turn').textContent=Math.min(S.turn+1,TURNS)+'/'+TURNS;$('money').textContent=S.money;
+ $('repv').textContent=S.rep;$('heatv').textContent=S.heat;$('rep').querySelector('i').style.width=S.rep+'%';$('heat').querySelector('i').style.width=S.heat+'%';
+ const c=floorCost();$('build').textContent=S.floors>=GOAL?'Motel completo!':'Construir andar · '+c+' créditos';$('build').disabled=S.floors>=GOAL||S.money<c;
+ $('flTxt').textContent=S.floors+'/'+GOAL+' andares';
+ $('keys').innerHTML=Array.from({length:12},(_,i)=>`<span class="${i<S.floors*2+S.turn?'out':''}"></span>`).join('');
+ $('stN').textContent=S.staff.length;
+ $('staff').innerHTML=S.staff.length?S.staff.map(k=>{const s=STAFF[k];return`<div class="st"><span class="rk">${s.rk}</span><b>${esc(s.n)}</b>${esc(s.c)}<div class="bn">${esc(s.bn)}</div></div>`}).join(''):'<p class="empty">Ninguém ainda. Algumas escolhas trazem gente nova.</p>';
+ $('log').innerHTML=S.log.slice(-8).reverse().map(l=>`<li>${esc(l)}</li>`).join('');building()}
+function building(){const n=S.floors;let s=`<defs><linearGradient id="gw" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3fa4"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs>`;
+ s+=`<rect x="0" y="236" width="300" height="24" fill="#1a1028"/><path d="M0 240H300" stroke="#ffb34755" stroke-dasharray="14 10"/>`;
+ const fh=34,base=236;
+ for(let i=0;i<GOAL;i++){const y=base-(i+1)*fh,built=i<n;
+  if(built){s+=`<g class="fl"><path d="M210 ${y}l30 -14v${fh}l-30 14Z" fill="#26143f"/><rect x="60" y="${y}" width="150" height="${fh}" fill="#4b2a7a" stroke="#120822"/>`;
+   for(let w=0;w<5;w++){const lit=(w*7+i*3+S.day)%4!==0;s+=`<rect x="${70+w*28}" y="${y+9}" width="18" height="16" rx="2" fill="${lit?(w%2?'#ffd98a':'#38e8ff'):'#120822'}" opacity="${lit?.9:1}"/>`}
+   s+=`</g>`}
+  else s+=`<rect x="60" y="${y}" width="150" height="${fh}" fill="none" stroke="#38e8ff55" stroke-dasharray="5 5"/>`}
+ const top=base-n*fh;s+=`<path d="M60 ${top}l30 -14h150l-30 14Z" fill="#5a3590"/>`;
+ s+=`<rect x="92" y="${top-30}" width="86" height="24" rx="5" fill="#120822" stroke="url(#gw)" stroke-width="2"/><text x="135" y="${top-13}" text-anchor="middle" font-family="Monoton" font-size="12" fill="#ffd6ee">ÓRBITA</text>`;
+ s+=`<rect x="20" y="200" width="30" height="36" fill="#2a1a45"/><rect x="24" y="190" width="22" height="12" fill="#ff3fa4" opacity=".8"/>`;
+ $('bld').innerHTML=s}
+
+function showGuest(gk,extra){const g=Object.assign({},G[gk]||gk,extra||{});const el=$('guest');el.classList.add('away');
+ setTimeout(()=>{el.innerHTML=portrait(g);el.classList.remove('away')},S.turn||S.day>1?320:10);return g}
+function say(who,t){$('who').textContent=who;$('say').textContent=t}
+function choices(list){$('choices').innerHTML='';list.forEach(c=>{const b=document.createElement('button');b.className='c-'+(c.k||'blue')+(list.length===1?' full':'');b.innerHTML=esc(c.t)+(c.s?'<small>'+esc(c.s)+'</small>':'');b.onclick=()=>{audio();c.go()};$('choices').appendChild(b)});setTimeout(()=>$('choices').querySelector('button')?.focus({preventScroll:true}),30)}
+
+/* ---------- fluxo ---------- */
+function nextGuest(){S.busy=false;if(S.turn>=TURNS){endDay();return}
+ let id=null;const due=S.sched.findIndex(x=>x[1]<=S.day*10+S.turn);if(due>=0){id=S.sched[due][0];S.sched.splice(due,1)}
+ else if(S.queue.length)id=S.queue.shift();
+ else{const av=POOL.filter(k=>!S.used.has(k));id=av.length&&Math.random()<.6?av[Math.random()*av.length|0]:'gen'}
+ sfx.bell();
+ if(id==='gen')return generic();
+ S.used.add(id);const e=EV[id],g=showGuest(e.g);say(g.name,e.t);
+ if(id==='mala'){let w=0;S.wig=setTimeout(()=>{const iv=setInterval(()=>{if(!$('guest').querySelector('g[transform]')){clearInterval(iv);return}w=w?0:(Math.random()<.5?-6:6);showWig(w)},450);S.wig=iv},450)}
+ choices(e.c.map(c=>({t:c.t,s:c.s,k:c.k,go:()=>pick(e,c,g)})));hud()}
+function showWig(w){const m=$('guest').querySelector('g[transform]');if(m)m.setAttribute('transform',`translate(130 176) rotate(${w})`)}
+function generic(){const p=GEN[Math.random()*GEN.length|0];const g=showGuest({name:p[0],skin:p[1],outfit:p[2],ears:p[3],eye:['#2a9d8f','#264653','#8a3ffc','#c1121f'][Math.random()*4|0],mouth:'sorriso',hair:Math.random()<.5?'#2b2d42':null});
+ const base=20+S.floors*6;say(g.name,['Um quarto pra esta noite, por favor.','Tem vaga? Viajei três dias seguidos.','Quarto simples. Com vista pra lua, se tiver.'][Math.random()*3|0]);
+ choices([{t:'Cobrar normal',s:'+'+base+' créditos',k:'blue',go:()=>apply({m:base,r:2},'Ele pega a chave e agradece.',g.name)},
+  {t:'Cobrar em dobro',s:'+'+base*2+', reputação cai',k:'orange',go:()=>apply({m:base*2,r:-7},'Ele paga, mas sai de cara feia.',g.name)}])}
+function pick(e,c,g){if(S.wig){clearInterval(S.wig);clearTimeout(S.wig);S.wig=null}
+ if(c.need$&&S.money<c.need$){say(g.name,'Você não tem créditos suficientes pra isso.');sfx.bad();return}
+ const done=(fx,msg,staff)=>{if(c.then)S.sched.push([c.then[0],S.day*10+S.turn+c.then[1]]);if(c.flag)S.flags[c.flag]=1;apply(fx,msg,g.name,staff)};
+ if(c.mini)return mini(c.mini,ok=>{const r=ok?c.win:c.lose;done(r.fx,r.msg,r.staff)});
+ if(c.need){const r=has(c.need)?c.ok:c.bad;return done(r.fx,r.msg)}
+ if(c.ch!=null){const r=Math.random()<c.ch?c.ok:c.bad;return done(r.fx,r.msg)}
+ done(c.fx,c.msg,c.staff)}
+function apply(fx,msg,who,staff){S.busy=true;let h=fx.h||0;if(h>0&&has('seg'))h=Math.round(h*.7);
+ S.money+=fx.m||0;S.rep=cl(S.rep+(fx.r||0),0,100);S.heat=cl(S.heat+h,0,100);
+ const parts=[];if(fx.m)parts.push((fx.m>0?'+':'')+fx.m+' créditos');if(fx.r)parts.push((fx.r>0?'+':'')+fx.r+' reputação');if(h)parts.push((h>0?'+':'')+h+' suspeita');
+ S.log.push('D'+S.day+': '+who+' · '+(parts.join(', ')||'sem efeito'));
+ if((fx.m||0)>0)sfx.coin();if(h>=20||(fx.r||0)<=-8)sfx.bad();
+ say(who,msg+(parts.length?'  ('+parts.join(', ')+')':''));S.turn++;hud();
+ if(S.heat>=100)return setTimeout(()=>over('Preso!','A suspeita chegou ao máximo. A Polícia Orbital cercou o motel e você saiu algemado.'),900);
+ if(S.rep<=0)return setTimeout(()=>over('Falência','Ninguém mais quer se hospedar no Órbita. O banco fecha as portas.'),900);
+ const cont=()=>choices([{t:S.turn>=TURNS?'Fechar o dia':'Próximo hóspede',k:'blue',go:nextGuest}]);
+ if(staff&&!has(staff)){S.staff.push(staff);setTimeout(()=>{cardShow(staff,cont);hud()},700)}else cont()}
+
+/* ---------- mini-jogos ---------- */
+function mini(kind,cb){const ov=$('mini'),bar=$('mFill'),zone=$('mZone'),mark=$('mMark');ov.classList.add('on');let t=5,v=0,pos=0,dir=1,run=true,last=performance.now(),tries=1;
+ const easy=has('seg');
+ if(kind==='push'){$('mT').textContent='Empurre o Brutão!';$('mD').textContent='Toque rápido no botão para encher a barra antes do tempo acabar.';$('mB').textContent='Empurrar!';zone.style.display='none';mark.style.display='none';bar.style.display='block';bar.style.width='0'}
+ else{$('mT').textContent='Hora do soco!';$('mD').textContent='Aperte quando a linha branca estiver na zona verde.';$('mB').textContent='Socar!';zone.style.display='block';mark.style.display='block';bar.style.display='none';
+  const w=easy?30:18,l=20+Math.random()*(80-w-20);zone.style.left=l+'%';zone.style.width=w+'%';zone.dataset.l=l;zone.dataset.w=w;t=4}
+ const end=ok=>{if(!run)return;run=false;ov.classList.remove('on');ok?sfx.hit():sfx.bad();setTimeout(()=>cb(ok),200)};
+ $('mB').onclick=()=>{audio();if(kind==='push'){v+=easy?12:9;tone(200+v*3,.05,'square',.05);if(v>=100)end(true)}else{const l=+zone.dataset.l,w=+zone.dataset.w;end(pos>=l&&pos<=l+w)}};
+ setTimeout(()=>$('mB').focus(),40);
+ const step=now=>{if(!run)return;const dt=(now-last)/1000;last=now;t-=dt;
+  if(kind==='push'){v=Math.max(0,v-16*dt);bar.style.width=v+'%'}else{pos+=dir*dt*(easy?70:95);if(pos>100){pos=100;dir=-1}if(pos<0){pos=0;dir=1}mark.style.left=pos+'%'}
+  $('mTime').textContent=Math.max(0,t).toFixed(1);if(t<=0)return end(false);requestAnimationFrame(step)};requestAnimationFrame(step)}
+
+function cardShow(k,cb){const s=STAFF[k];sfx.build();$('scard').innerHTML=`<div class="scard"><div class="top"><div><b style="font-size:20px">${esc(s.n)}</b><div class="small" style="opacity:.8">${esc(s.c)}</div></div><span class="rk">${s.rk}</span></div>
+ <div style="width:120px;margin:6px auto">${portrait(G[s.g])}</div>${s.st.map((v,i)=>`<div class="stat"><span>${SNAMES[i]}</span><span style="background:#ffffff14;border-radius:4px"><i style="width:${v*10}%"></i></span></div>`).join('')}
+ <p style="color:#7cffb2;margin:10px 0 0">${esc(s.bn)}</p></div>`;$('ovCard').classList.add('on');$('cB').onclick=()=>{$('ovCard').classList.remove('on');cb()};setTimeout(()=>$('cB').focus(),40)}
+
+function endDay(){let inc=Math.round(S.floors*28*(.5+S.rep/100));if(has('ger'))inc=Math.round(inc*1.25);if(S.flags.cafe)inc+=15;const upkeep=10+S.floors*6;
+ const dh=-(has('hack')?6:0)-3;S.money+=inc-upkeep;S.heat=cl(S.heat+dh,0,100);
+ $('dT').textContent='Fim do dia '+S.day;$('dBody').innerHTML=`<p>Renda dos quartos: <b style="color:#7cffb2">+${inc}</b></p><p>Manutenção: <b style="color:#ff6b8a">-${upkeep}</b></p><p>Suspeita: ${dh} durante a noite</p><p>Caixa agora: <b style="color:#ffb347">${S.money} créditos</b></p>${S.money<0?'<p style="color:#ff6b8a">Caixa negativo!</p>':S.money>=floorCost()&&S.floors<GOAL?'<p style="color:#38e8ff">Dá para construir um novo andar!</p>':''}`;
+ if(S.money<0)return over('Falência','O caixa ficou negativo e o banco tomou o motel.');
+ $('ovDay').classList.add('on');setTimeout(()=>$('dB').focus(),40)}
+$('dB').onclick=()=>{$('ovDay').classList.remove('on');S.day++;S.turn=0;hud();nextGuest()};
+$('build').onclick=()=>{audio();const c=floorCost();if(S.money<c||S.floors>=GOAL)return;S.money-=c;S.floors++;sfx.build();S.log.push('D'+S.day+': novo andar construído (-'+c+')');hud();
+ const f=$('bld').querySelectorAll('.fl');const lastF=f[f.length-1];if(lastF&&lastF.animate)lastF.animate([{transform:'translateY(-60px)',opacity:0},{transform:'none',opacity:1}],{duration:600,easing:'cubic-bezier(.2,.9,.3,1.2)'});
+ if(S.floors>=GOAL)setTimeout(()=>over('Cinco estrelas','O Motel Órbita agora tem 5 andares e fila na porta. Em '+S.day+' dias você virou lenda da rodovia.',true),800)};
+function over(t,p,won){$('oT').textContent=t;$('oP').textContent=p;$('oS').textContent='Dia '+S.day+' · '+S.floors+' andares · '+S.staff.length+' na equipe · '+S.money+' créditos';
+ $('ovOver').classList.toggle('won',!!won);$('ovOver').style.animation=won?'none':'';if(!won)sfx.siren();else sfx.build();$('ovOver').classList.add('on');setTimeout(()=>$('oB').focus(),40)}
+$('oB').onclick=()=>{$('ovOver').classList.remove('on');start()};
+function start(){reset();hud();say('Recepção','O letreiro acende. O primeiro hóspede chega...');$('choices').innerHTML='';setTimeout(nextGuest,700)}
+$('bStart').onclick=()=>{audio();$('ovIntro').classList.remove('on');start()};
+reset();hud();
+}
+</script>
+</body>
+</html>
