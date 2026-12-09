@@ -36,13 +36,15 @@ data class SavedPhoto(
 
 /**
  * Handles saving high-quality JPEG and optional DNG (RAW) captures to MediaStore
- * inside the "Pictures/CameraMinimal" folder without requiring broad storage permissions on Android 10+.
+ * inside the "Pictures/LibreCam" folder without requiring broad storage permissions on Android 10+.
  */
 class PhotoStorageManager(private val context: Context) {
 
   companion object {
-    const val ALBUM_FOLDER = "CameraMinimal"
-    private const val FILE_PREFIX = "CM_"
+    const val ALBUM_FOLDER = "LibreCam"
+    // Photos taken before the rename live here; keep showing them in the quick gallery.
+    private const val LEGACY_ALBUM_FOLDER = "CameraMinimal"
+    private const val FILE_PREFIX = "LC_"
     private const val MIME_JPEG = "image/jpeg"
     private const val MIME_DNG = "image/x-adobe-dng"
     const val INSTAGRAM_FOLDER = "Instagram"
@@ -56,7 +58,7 @@ class PhotoStorageManager(private val context: Context) {
     FILE_PREFIX + SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
 
   /**
-   * Builds OutputFileOptions targeting MediaStore Pictures/CameraMinimal on API 29+,
+   * Builds OutputFileOptions targeting MediaStore Pictures/LibreCam on API 29+,
    * or app/public Pictures directory on API 24-28.
    */
   fun createJpegOutputOptions(
@@ -341,7 +343,7 @@ class PhotoStorageManager(private val context: Context) {
     }
 
   /**
-   * Queries recent photos created by Camera Minimal in Pictures/CameraMinimal.
+   * Queries recent photos created by LibreCam in Pictures/LibreCam.
    * On Android 10+, scoped storage grants automatic read access to media owned by this app.
    */
   suspend fun loadOwnedRecentPhotos(limit: Int = 20): List<SavedPhoto> =
@@ -358,10 +360,16 @@ class PhotoStorageManager(private val context: Context) {
           MediaStore.Images.Media.DATE_ADDED,
           MediaStore.Images.Media.MIME_TYPE,
         )
+      val path = MediaStore.Images.Media.RELATIVE_PATH
       val selection =
-        "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND " +
-          "${MediaStore.Images.Media.RELATIVE_PATH} NOT LIKE ?"
-      val selectionArgs = arrayOf("%$ALBUM_FOLDER%", "%$ALBUM_FOLDER/$INSTAGRAM_FOLDER%")
+        "($path LIKE ? OR $path LIKE ?) AND $path NOT LIKE ? AND $path NOT LIKE ?"
+      val selectionArgs =
+        arrayOf(
+          "%$ALBUM_FOLDER%",
+          "%$LEGACY_ALBUM_FOLDER%",
+          "%$ALBUM_FOLDER/$INSTAGRAM_FOLDER%",
+          "%$LEGACY_ALBUM_FOLDER/$INSTAGRAM_FOLDER%",
+        )
       val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC"
 
       runCatching {

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Camera Minimal</string>
+    <string name="app_name">LibreCam</string>
     <string name="cd_shutter_button">Tirar foto</string>
     <string name="cd_switch_camera">Alternar câmera frontal ou traseira</string>
     <string name="cd_gallery_preview">Abrir galeria</string>
@@ -47,5 +47,5 @@
     <string name="raw_unsupported_badge">Apenas JPEG (RAW indisponível neste sensor)</string>
     <string name="gallery_empty">Nenhuma foto capturada ainda</string>
     <string name="gallery_open_system">Abrir na Galeria</string>
-    <string name="gallery_photo_title">Foto salva em CameraMinimal</string>
+    <string name="gallery_photo_title">Foto salva em LibreCam</string>
 </resources>

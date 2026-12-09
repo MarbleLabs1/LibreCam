@@ -22,10 +22,10 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
   @Test
-  fun `app_name matches Camera Minimal`() {
+  fun `app_name matches LibreCam`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("Camera Minimal", appName)
+    assertEquals("LibreCam", appName)
   }
 
   @Test

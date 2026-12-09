@@ -54,7 +54,7 @@ import com.example.ui.theme.PillScrim
 import com.example.ui.theme.TextSecondary
 
 /**
- * Full-screen minimalist gallery overlay for reviewing photos saved in CameraMinimal
+ * Full-screen minimalist gallery overlay for reviewing photos saved in LibreCam
  * and opening the system Gallery / Photo Picker without needing broad storage permissions.
  */
 @Composable
@@ -148,8 +148,8 @@ fun QuickGallerySheet(
               )
               Text(
                 text =
-                  if (currentPhoto?.isRawPaired == true) "Pictures/CameraMinimal • DNG + JPEG"
-                  else "Pictures/CameraMinimal • JPEG",
+                  if (currentPhoto?.isRawPaired == true) "Pictures/LibreCam • DNG + JPEG"
+                  else "Pictures/LibreCam • JPEG",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary,
               )
