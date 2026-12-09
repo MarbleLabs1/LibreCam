@@ -634,6 +634,7 @@ class CameraController(
   }
 
   fun updateDisplayRotation(rotation: Int) {
+    preview?.targetRotation = rotation
     imageCapture?.targetRotation = rotation
     imageAnalysis?.targetRotation = rotation
   }
@@ -668,6 +669,8 @@ class CameraController(
 
   fun release() {
     zoomAnimJob?.cancel()
+    // Stop the analyzer first so an in-flight frame can't hit a shut-down executor.
+    imageAnalysis?.clearAnalyzer()
     cameraProvider?.unbindAll()
     cameraExecutor.shutdown()
   }

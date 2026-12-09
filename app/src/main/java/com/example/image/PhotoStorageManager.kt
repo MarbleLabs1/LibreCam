@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.media.ExifInterface
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -116,6 +117,13 @@ class PhotoStorageManager(private val context: Context) {
     }
   }
 
+  /** Android 9 and below save plain files: ask the media scanner so the photo shows in the system gallery. */
+  private fun scanLegacyFile(uri: Uri) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return
+    val path = uri.takeIf { it.scheme == "file" }?.path ?: return
+    runCatching { MediaScannerConnection.scanFile(context, arrayOf(path), null, null) }
+  }
+
   @Suppress("DEPRECATION")
   private fun resolveLegacyDirectory(hasLegacyWritePermission: Boolean): File {
     val baseDir =
@@ -155,6 +163,7 @@ class PhotoStorageManager(private val context: Context) {
           object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
               val savedUri = outputFileResults.savedUri ?: fallbackUri ?: Uri.EMPTY
+              scanLegacyFile(savedUri)
               // takePicture(raw, jpeg) reports each file separately: wait for the JPEG one.
               val isDng =
                 context.contentResolver.getType(savedUri)?.contains("dng", ignoreCase = true) == true ||
@@ -184,6 +193,7 @@ class PhotoStorageManager(private val context: Context) {
         object : ImageCapture.OnImageSavedCallback {
           override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
             val savedUri = outputFileResults.savedUri ?: fallbackUri ?: Uri.EMPTY
+              scanLegacyFile(savedUri)
             if (continuation.isActive) {
               continuation.resume(
                 SavedPhoto(uri = savedUri, displayName = "$baseName.jpg", isRawPaired = false)
